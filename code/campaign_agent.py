@@ -895,7 +895,7 @@ class CampaignAgent:
             self.asset_cache = {}
         self.trace_path = repo_root / "code" / "traces" / "agent_trace.jsonl"
         self.trace_path.parent.mkdir(parents=True, exist_ok=True)
-        self.usage: dict[str, Any] = {"model": self.client.model, "decision_calls": 0, "input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
+        self.usage: dict[str, Any] = {"model": self.client.model, "models": {}, "decision_calls": 0, "input_tokens": 0, "output_tokens": 0, "total_tokens": 0}
 
     def run_case(self, request: dict[str, str]) -> dict[str, Any]:
         context = self.dataset.request_context(request)
@@ -936,6 +936,8 @@ class CampaignAgent:
             try:
                 model_plan, llm_meta = self.client.decide(packet, media)
                 self.usage["decision_calls"] += 1
+                model_name = str(llm_meta.get("model", self.client.model))
+                self.usage["models"][model_name] = self.usage["models"].get(model_name, 0) + 1
                 for field in ("input_tokens", "output_tokens", "total_tokens"):
                     self.usage[field] += int(llm_meta.get(field, 0))
                 valid, validation_errors, model_allocations, unallocated = validate_model_plan(request, context, model_plan)
@@ -1044,27 +1046,18 @@ class CampaignAgent:
         return rows
 
     def write_usage_report(self) -> None:
-        input_rate = finite_number(__import__("os").environ.get("OPENAI_INPUT_USD_PER_MILLION"))
-        output_rate = finite_number(__import__("os").environ.get("OPENAI_OUTPUT_USD_PER_MILLION"))
-        cost = None
-        if input_rate is not None and output_rate is not None:
-            cost = (self.usage["input_tokens"] * input_rate + self.usage["output_tokens"] * output_rate) / 1_000_000
         count = max(1, self.usage["decision_calls"])
         lines = [
             "# Model usage report",
             "",
-            f"- Model: `{self.client.model}`",
+            "- Models: " + (", ".join(f"`{name}` ({calls} calls)" for name, calls in sorted(self.usage["models"].items())) or "none"),
             f"- Decision calls: {self.usage['decision_calls']}",
             f"- Input tokens: {self.usage['input_tokens']}",
             f"- Output tokens: {self.usage['output_tokens']}",
             f"- Total tokens: {self.usage['total_tokens']}",
             f"- Average tokens per request with a model call: {self.usage['total_tokens'] / count:.2f}",
         ]
-        if cost is None:
-            lines.append("- Estimated cost: not calculated; set `OPENAI_INPUT_USD_PER_MILLION` and `OPENAI_OUTPUT_USD_PER_MILLION` for the selected model.")
-        else:
-            lines.append(f"- Estimated cost: ${cost:.6f}")
-            lines.append(f"- Estimated cost per model request: ${cost / count:.6f}")
+        lines.append("- Estimated cost: produced by the evaluator when model-specific token prices are configured.")
         (self.repo_root / "code" / "evaluation" / "usage_report.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 

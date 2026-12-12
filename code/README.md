@@ -20,10 +20,11 @@ Set these environment variables before a full run, either in your shell or in a 
 
 ```text
 OPENAI_API_KEY=your-key-here
-OPENAI_MODEL=gpt-6.3-astra
+OPENAI_MODEL=gpt-6.2-sol
+OPENAI_VIDEO_MODEL=gpt-6.3-astra
 ```
 
-The default is OpenAI's Responses API at `https://api.openai.com/v1`. Override `OPENAI_BASE_URL` to use a compatible endpoint that supports the same structured-output and media features. Native video reading currently requires a compatible model and the Responses API `video_read` tool. See the [video understanding guide](https://developers.openai.com/api/docs/guides/tools-video-understanding) and [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses) documentation.
+GPT-6.2 Sol is the default for text and image cases. Requests that attach a video use GPT-6.3 Astra because Sol does not currently support video input. This preserves video analysis for the cases that need it while using Sol for the rest. You can override either model with the environment variables above. The default endpoint is OpenAI's Responses API at `https://api.openai.com/v1`. See the [GPT-6.2 Sol model page](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [video understanding guide](https://developers.openai.com/api/docs/guides/tools-video-understanding), and [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses).
 
 Optional settings:
 
@@ -31,11 +32,13 @@ Optional settings:
 OPENAI_BASE_URL=https://api.openai.com/v1
 OPENAI_TIMEOUT_SECONDS=180
 OPENAI_MAX_OUTPUT_TOKENS=5000
-OPENAI_INPUT_USD_PER_MILLION=0
-OPENAI_OUTPUT_USD_PER_MILLION=0
+# OPENAI_GPT_6_2_SOL_INPUT_USD_PER_MILLION=
+# OPENAI_GPT_6_2_SOL_OUTPUT_USD_PER_MILLION=
+# OPENAI_GPT_6_3_ASTRA_INPUT_USD_PER_MILLION=
+# OPENAI_GPT_6_3_ASTRA_OUTPUT_USD_PER_MILLION=
 ```
 
-Set the token prices for the selected model to get a cost estimate in `evaluation/usage_report.md`. Keep your real API key in the ignored `.env` file or your shell environment; never commit or share it in chat.
+Set per-model token prices to get a cost estimate in `evaluation/usage_report.md`. Keep your real API key in the ignored `.env` file or your shell environment; never commit or share it in chat.
 
 ## Run
 

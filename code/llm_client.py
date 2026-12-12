@@ -184,7 +184,8 @@ class ResponsesClient:
         _load_local_env()
         self.api_key = os.environ.get("OPENAI_API_KEY", "").strip()
         self.base_url = os.environ.get("OPENAI_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-        self.model = os.environ.get("OPENAI_MODEL", "gpt-6.3-astra").strip()
+        self.model = os.environ.get("OPENAI_MODEL", "gpt-6.2-sol").strip()
+        self.video_model = os.environ.get("OPENAI_VIDEO_MODEL", "gpt-6.3-astra").strip()
         self.timeout = float(os.environ.get("OPENAI_TIMEOUT_SECONDS", "180"))
         self.video_files: dict[str, str] = {}
         self._uploaded_ids: set[str] = set()
@@ -301,8 +302,9 @@ class ResponsesClient:
         else:
             tools = []
             user_input = text
+        selected_model = self.video_model if any(tool.get("type") == "video_read" for tool in tools) else self.model
         payload: dict[str, Any] = {
-            "model": self.model,
+            "model": selected_model,
             "instructions": instructions,
             "input": user_input,
             "text": {
@@ -344,7 +346,7 @@ class ResponsesClient:
             raise RuntimeError(f"Structured response was not valid JSON: {exc}") from exc
         usage = raw.get("usage", {})
         meta = {
-            "model": raw.get("model", self.model),
+            "model": raw.get("model", selected_model),
             "response_id": raw.get("id"),
             "input_tokens": int(usage.get("input_tokens", 0) or 0),
             "output_tokens": int(usage.get("output_tokens", 0) or 0),

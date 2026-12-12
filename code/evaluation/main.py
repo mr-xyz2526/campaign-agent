@@ -266,11 +266,25 @@ def write_reports(
     total_output = sum(int(x.get("output_tokens", 0)) for x in decision_usage + eval_usage)
     total_tokens = sum(int(x.get("total_tokens", 0)) for x in decision_usage + eval_usage)
     model_counts = Counter(str(x.get("model", "unknown")) for x in decision_usage + eval_usage)
-    input_rate = finite_number(os.environ.get("OPENAI_INPUT_USD_PER_MILLION"))
-    output_rate = finite_number(os.environ.get("OPENAI_OUTPUT_USD_PER_MILLION"))
-    estimated_cost = None
-    if input_rate is not None and output_rate is not None:
-        estimated_cost = total_input * input_rate / 1_000_000 + total_output * output_rate / 1_000_000
+    model_tokens: dict[str, dict[str, int]] = {}
+    for usage in decision_usage + eval_usage:
+        model = str(usage.get("model", "unknown"))
+        totals = model_tokens.setdefault(model, {"input": 0, "output": 0})
+        totals["input"] += int(usage.get("input_tokens", 0))
+        totals["output"] += int(usage.get("output_tokens", 0))
+    estimated_cost = 0.0
+    missing_price_models: list[str] = []
+    for model, tokens in model_tokens.items():
+        suffix = "".join(char if char.isalnum() else "_" for char in model.upper()).strip("_")
+        input_rate = finite_number(os.environ.get(f"OPENAI_{suffix}_INPUT_USD_PER_MILLION"))
+        output_rate = finite_number(os.environ.get(f"OPENAI_{suffix}_OUTPUT_USD_PER_MILLION"))
+        if len(model_tokens) == 1:
+            input_rate = input_rate if input_rate is not None else finite_number(os.environ.get("OPENAI_INPUT_USD_PER_MILLION"))
+            output_rate = output_rate if output_rate is not None else finite_number(os.environ.get("OPENAI_OUTPUT_USD_PER_MILLION"))
+        if input_rate is None or output_rate is None:
+            missing_price_models.append(model)
+            continue
+        estimated_cost += (tokens["input"] * input_rate + tokens["output"] * output_rate) / 1_000_000
     request_count = len(audits)
     usage_lines = [
         "# Model usage report", "",
@@ -285,8 +299,9 @@ def write_reports(
         f"- Average tokens per scored request: {total_tokens / max(1, request_count):.2f}",
         "- Models: " + (", ".join(f"`{model}` ({count} calls)" for model, count in sorted(model_counts.items())) or "none"),
     ]
-    if estimated_cost is None:
-        usage_lines.append("- Estimated cost: not calculated; set `OPENAI_INPUT_USD_PER_MILLION` and `OPENAI_OUTPUT_USD_PER_MILLION` for the selected model.")
+    if missing_price_models:
+        missing = ", ".join(f"`{model}`" for model in sorted(missing_price_models))
+        usage_lines.append(f"- Estimated cost: not calculated; set model-specific input/output token prices for {missing}.")
     else:
         usage_lines.append(f"- Estimated cost: ${estimated_cost:.6f}")
         usage_lines.append(f"- Estimated cost per scored request: ${estimated_cost / max(1, request_count):.6f}")
