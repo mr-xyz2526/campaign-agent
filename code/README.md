@@ -16,10 +16,10 @@ The model is not asked to calculate metric values. Supported primary objectives 
 
 ## Configure the model
 
-Set these environment variables before a full run:
+Set these environment variables before a full run, either in your shell or in a local `code/.env` file. The agent reads that file automatically. Start from `code/.env.example`; `.env` is ignored by Git.
 
 ```text
-OPENAI_API_KEY=...
+OPENAI_API_KEY=your-key-here
 OPENAI_MODEL=gpt-6.3-astra
 ```
 
@@ -35,7 +35,7 @@ OPENAI_INPUT_USD_PER_MILLION=0
 OPENAI_OUTPUT_USD_PER_MILLION=0
 ```
 
-Set the token prices for the selected model to get a cost estimate in `evaluation/usage_report.md`. No API keys or prices are stored in the source.
+Set the token prices for the selected model to get a cost estimate in `evaluation/usage_report.md`. Keep your real API key in the ignored `.env` file or your shell environment; never commit or share it in chat.
 
 ## Run
 
