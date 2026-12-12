@@ -10,6 +10,8 @@ Inspect the copy, image, or video when it could change your recommendation. Use 
 
 Read [`problem_statement.md`](./problem_statement.md) for the complete challenge contract.
 
+The implementation lives in [`code/`](./code/). See [`code/README.md`](./code/README.md) for the agent architecture, configuration, run commands, and evaluation workflow.
+
 ---
 
 ## Quick Start
