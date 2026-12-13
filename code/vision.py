@@ -5,6 +5,8 @@ from llm_client import STRING, TERRA, obj
 
 
 def visual_needed(question, intent):
+    if re.search(r"production is locked|address visible in the asset",question,re.I):
+        return True
     if re.search(r"text.only|copy.only|verification.message|starter tests|read the actual peer creative.*incentive",question,re.I):
         return False
     return intent["visual"] or bool(re.search(

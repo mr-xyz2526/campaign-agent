@@ -56,11 +56,34 @@ def packet(ctx, intent, observations, funded, left, comparisons):
         choices.append(dict(ad_id=ad,scope_id=sid,metrics=c["metrics"],facts=facts(c),
             allowed=c["eligible"],cap_usd=c["cap"]/100,limit=c["limit"],
             deliveries=c["deliveries"],outcomes=c["outcome_reports"],secondary=c["secondary_reports"]))
-    return dict(request=ctx["request"],brief=ctx["brief"],intent=intent,
+    checks=ctx["rules"]
+    extra={"constraints":checks} if len(checks)>1 or checks["minimum"]>1 else {}
+    return dict(**extra,request=ctx["request"],brief=ctx["brief"],intent=intent,
         ads={a:c["ad"] for (a,_),c in ctx["candidates"].items()},
         scopes={s:c["scope"] for (_,s),c in ctx["candidates"].items()},
         candidates=choices,visual=observations,rollout=funded,unallocated=left/100,
         comparison_results=list(comparisons),experiment=feasibility(ctx,left),sources=list(ctx["sources"]))
+
+
+def creative_source(ctx,item):
+    """An edit's inspiration can differ from the client variant being edited."""
+    ad,sid=item["ad_variant_id"],item["source_id"]
+    if sid not in ctx["sources"]:
+        return False
+    candidates=ctx["candidates"]
+    if ad and not any(a==ad for a,s in candidates):
+        return False
+    for (a,s),c in candidates.items():
+        if a==sid and c["ad"]["ad_source"]=="peer" and any(
+                d["delivery_id"] in ctx["rules"].get("peer_matches",{}) for d in c["deliveries"]):
+            return True
+        if ad and ad!=a:
+            continue
+        if sid in (a,c["limit"].get("limit_id")):
+            return True
+        if any(x["segment_report_id"]==sid for x in c["video_segment_metrics"]):
+            return True
+    return False
 
 
 def make_plan(folder,ctx,intent,client):
@@ -72,9 +95,11 @@ def make_plan(folder,ctx,intent,client):
     notes = " ".join(c["limit"].get("reason","") for c in ctx["candidates"].values())
     signoff = "placement sign-off" in notes.lower()
     require_approval = signoff or bool(re.search(
-        r"placement approval requires|only .*approved creative|rollout-ready creative",r["question"],re.I))
+        r"production is locked|placement approval requires|only .*approved creative|rollout-ready creative",r["question"],re.I))
     if signoff and "caption-only" not in notes:
         intent = dict(intent,visual=True)
+    if re.search(r"production is locked|idea from the peer creative|footage that actually played|signed render",r["question"]+" "+notes,re.I):
+        intent=dict(intent,visual=True)
     obs = inspect(folder,ctx,intent,client)
     needs_model = bool(obs or comparisons or intent["experiment"] or intent["custom_booking"]
                        or require_approval or re.search(
@@ -85,6 +110,12 @@ def make_plan(folder,ctx,intent,client):
     info = packet(ctx,intent,obs,funded,left,comparisons)
     permitted = None
     prompt = PROMPT
+    if "peer_matches" in ctx["rules"]:
+        prompt+=" Give one specific test idea inspired by an observed peer detail, quote that detail and identify the reference ad. Never set a target from an unmatched benchmark."
+    if "Placement approval requires" in r["question"]:
+        prompt+=" Explicitly answer the embedded creative question as a hypothesis, stating what current results cannot establish."
+    if "signed render" in r["question"]:
+        prompt+=" State every required visual feature to retain from the signed placement terms."
     if require_approval:
         prompt += (" Explicit placement approval is REQUIRED. Check attached sign-off conditions "
                    "by ad. Return approved_ads only with supporting evidence. Treat rollout as "
@@ -133,6 +164,13 @@ def make_plan(folder,ctx,intent,client):
             plan = client.ask(SOL,"focus_copy",PROMPT+
                 f" For the copy experiment, use {focus}, which has the largest rollout. "
                 "Keep its current CTA and placement fixed. Quote the original text.",r,PLAN,packet=info)
+    if (needs_model and (intent["experiment"] and not plan["tests"] or
+                         any(not creative_source(ctx,x) for x in plan["creative"]))):
+        revised=client.ask(SOL,"clarify",prompt+
+            " Recheck the original question. Include a prospective controlled test with a numeric switching rule when more evidence would change the decision. Use the exact base ad ID as creative source, or the peer ad ID for peer inspiration. Use no unsupported IDs. Preserve the verified rollout.",
+            r,PLAN,packet=info)
+        if (not require_approval or set(revised["approved_ads"])==set(permitted)) and not disagrees(revised["rationale"]):
+            plan=revised
     if not set(plan["citations"])<=ctx["sources"].keys():
         raise ValueError("Unknown citation in model response")
     creatives = []
@@ -142,9 +180,7 @@ def make_plan(folder,ctx,intent,client):
         if not ad and sid.startswith("ad_") and sid in item["reference"]:
             ad = item["ad_variant_id"] = sid
         related = [c for (a,_),c in ctx["candidates"].items() if not ad or ad==a]
-        if not related or sid not in ctx["sources"] or not any(
-            sid==c["ad"]["ad_id"] or sid in [x["segment_report_id"] for x in c["video_segment_metrics"]]
-            for c in related):
+        if not creative_source(ctx,item):
             issues.append("Rejected unsupported creative reference")
             continue
         if sid.startswith("video-segment_"):
@@ -174,6 +210,64 @@ def make_plan(folder,ctx,intent,client):
         raise ValueError("Unverified record ID in generated text")
     if ctx["override"]:
         rationale += " The request specifies a campaign objective override."
+    rules=ctx["rules"]
+    for ref,matched in rules.get("peer_matches",{}).items():
+        if not matched:
+            rationale+=f" {ref} is unsuitable as a quantitative benchmark because the market, audience, placement or measurement basis is unmatched."
+    if "routing_bounds" in rules:
+        bound=rules["routing_bounds"]
+        correction=("A correction raising the worst case above the ceiling would revoke clearance."
+                    if bound["authorized"] else "Confirm at least one unresolved checkout was correctly routed to lower the upper bound.")
+        rationale+=f" {bound['ad']} remains pending. Best case {bound['best_pct']:g}%, worst case {bound['worst_pct']:g}%, tolerance {bound['tolerable_additional']} additional misroutes. "+correction
+    if rules["minimum"]>1:
+        details=[]
+        for (ad,sid),c in ctx["candidates"].items():
+            m=c["metrics"]
+            if c["scope"]["eligible"] and c["ad"]["ad_source"]=="campaign":
+                count=m["qualifying_outcomes"]
+                result=str(count) if count is not None else m["primary"]["status"]
+                limit=m["secondary"]
+                rate=str(limit["value"])+"%" if limit["value"] is not None else limit["status"]
+                details.append(f"{ad} in {sid} has {result} qualifying outcomes, {r['objective']} {m['primary']['value'] if m['primary']['value'] is not None else m['primary']['status']}, {r['secondary_metric']} {rate} and a USD {c['cap']/100:.2f} ceiling.")
+                outcomes=[o for o in c["outcome_reports"] if o["stage"]=="outcome" and o["event"]==r["success_event"]]
+                if outcomes:
+                    snapshot=max(outcomes,key=lambda o:o["reported_on"])
+                    if count is None and snapshot["settles_on"]:
+                        day=snapshot["settles_on"]
+                        timing="after" if day>r["decision_deadline"] else "by"
+                        details.append(f"{ad} is due to settle on {day}, {timing} the {r['decision_deadline']} deadline. Defer until confirmed.")
+                    elif count is not None:
+                        details.append(f"Use the latest confirmation published {snapshot['reported_on']} before the {r['decision_deadline']} deadline.")
+        details.append(r["question"].split("unproven option.")[-1].strip())
+        choices=", ".join(f"{a['ad_variant_id']} in {a['scope']['scope_id']} USD {a['allocation_usd']:.2f}" for a in funded)
+        rationale=(f"Book {choices}. " if choices else "Hold all spend. ")+f"USD {left/100:.2f} remains unallocated. Require {rules['minimum']} or more confirmed outcomes and {r['secondary_metric']} {r['secondary_operator']} {r['secondary_limit_pct']}%. Rank qualifying placements by return per dollar. "+" ".join(details)
+        if left:
+            rationale+=" Reconsider the balance when additional outcomes settle within the limit or approved capacity increases."
+    if "full-budget alternatives" in r["question"] and r["objective"]=="net_value":
+        details=[]
+        for (ad,sid),c in ctx["candidates"].items():
+            m=c["metrics"]
+            quote=c["limit"].get("max_spend_usd")
+            if quote and c["unit"] is not None and m["qualifying_outcomes"] is not None and m["spend_usd"]:
+                n=int(decimal(quote)*m["qualifying_outcomes"]//decimal(m["spend_usd"]))
+                incentive=decimal(r["incentive_cost_usd"] or 0)
+                net=(c["unit"]-incentive)*n-decimal(quote)
+                details.append(f"{ad} projects {n} whole outcomes from {m['qualifying_outcomes']} confirmed on USD {m['spend_usd']}. Net USD {net:.2f} = {n} x ({c['unit']} - {incentive}) - {quote}. Settled {r['secondary_metric']} is {m['secondary']['value']}% against {r['secondary_operator']} {r['secondary_limit_pct']}%.")
+        rationale=(f"Book {funded[0]['ad_variant_id']} for USD {funded[0]['allocation_usd']:.2f} for the highest eligible positive contribution. " if funded else "Hold the budget pending an eligible positive contribution. ")+" ".join(details)
+    if "separate test slot" in r["question"] and "ready_on" not in info["experiment"]:
+        rationale+=f" Readiness by {r['decision_deadline']} is unconfirmed without a delivery schedule and reporting lag."
+    if "Placement approval requires" in r["question"]:
+        questions=re.findall(r"[^.?]+\?",r["question"])
+        if len(questions)>1:
+            rationale+=" The proposed change remains unproven. Test this question against the approved version: "+questions[1].strip()+" Keep other elements fixed and switch only on better "+r["objective"]+" with "+r["secondary_metric"]+" "+r["secondary_operator"]+" "+r["secondary_limit_pct"]+"% after settlement."
+    if "languages" in rules:
+        rationale+=" Body copy / audience language: "+", ".join(
+            f"{k} {v[0]}/{v[1]}" for k,v in rules["languages"].items())+"."
+    if "packages" in rules:
+        from constraints import best
+        p=best(ctx)
+        if p:
+            rationale+=f" Projected result: {p['orders']} orders and {p['uninstalls']}/{p['installs']} uninstalls."
     if issues:
         rationale += " Review needed. "+" ".join(issues)
     return funded,left,creatives,comparisons,rationale,dict(

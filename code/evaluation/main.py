@@ -38,7 +38,7 @@ def indexed(rows):
     return items
 
 
-def evaluate(root,sample,live,workers):
+def evaluate(root,sample,live,workers,resume_usage=False):
     source,output,directory,reports = locations(root,sample)
     reports.mkdir(parents=True,exist_ok=True)
     requests = indexed(read(source))
@@ -73,6 +73,13 @@ def evaluate(root,sample,live,workers):
         for batch,calls in pool.map(review,[inputs[i:i+4] for i in range(0,len(inputs),4)]):
             usage.extend(calls)
             judgments.update(indexed(batch))
+    current=list(usage)
+    if resume_usage:
+        if sample:
+            raise ValueError("usage journal is only for scored runs")
+        records=[json.loads(p.read_text(encoding="utf8")) for p in sorted((cache/"usage").glob("*.json"))]
+        ids={x["response_id"] for x in records}
+        usage=records+[x for x in usage if x.get("response_id") not in ids]
     (directory/"judge.json").write_text(compact(judgments),encoding="utf8")
     (directory/"evaluation_usage.json").write_text(compact(usage),encoding="utf8")
     counts = Counter()
@@ -103,8 +110,11 @@ def evaluate(root,sample,live,workers):
                   "Creative checks target, edit topic and relevant timestamp or quote. Tests check design, "
                   "arms, switch limit and supplied costs. Sol separately judges meaning against the question "
                   "and worked rationale. This is a local rubric, not an official score.",""]
-    (reports/"evaluation.md").write_text("\n".join(lines+details)+"\n",encoding="utf8",newline="\n")
-    report = ["# OpenAI usage",""]+usage_table(usage,n,"Current execution")
+    (reports/"evaluation.md").write_text("\n".join(lines+details).rstrip()+"\n",encoding="utf8",newline="\n")
+    report = ["# OpenAI usage",""]+usage_table(current,n,"Final generation and evaluation")
+    if resume_usage:
+        report+=usage_table(usage,n,"Entire scored job including cache preparation, earlier attempts and final run")
+        report+=["The second total includes the first. Cached responses count as zero new tokens. Do not add these totals together.",""]
     if sample and (directory/"development_usage.json").exists():
         history = json.loads((directory/"development_usage.json").read_text())
         for p in sorted(directory.glob("review-*.json")):
@@ -122,6 +132,7 @@ if __name__=="__main__":
     mode.add_argument("--scored",action="store_true")
     parser.add_argument("--cached-only",action="store_true")
     parser.add_argument("--workers",type=int,default=4)
+    parser.add_argument("--resume-usage",action="store_true",help="Include the entire scored cache's usage journal")
     args = parser.parse_args()
-    if not evaluate(ROOT,args.sample,not args.cached_only,args.workers):
+    if not evaluate(ROOT,args.sample,not args.cached_only,args.workers,args.resume_usage):
         raise SystemExit(1)

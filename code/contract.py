@@ -1,7 +1,7 @@
 """Closed schemas for the parsed values of every CSV cell."""
 from jsonschema import Draft202012Validator
 from llm_client import STRING, BOOL, array, obj
-from planner import CREATIVE, DESIGN
+from planner import CREATIVE, DESIGN, creative_source
 from policy import key, verify, completed, feasibility
 
 NUM = dict(type="number", minimum=0)
@@ -26,10 +26,12 @@ SLOT = dict(slot=STRING,estimated_cost_usd=NUM,available_for_test_usd=NUM,
             review_days=COUNT,required_per_arm=COUNT,available_per_arm=COUNT,fits_capacity=BOOL)
 PROPOSALS.append(obj(status=dict(const="proposed"),comparison_id=dict(type="null"),
                      **DESIGN["properties"],**SLOT,alternatives=array(obj(**SLOT))))
+BOUNDS=obj(best_pct=NUM,worst_pct=NUM,tolerable_additional=COUNT,unresolved=COUNT,authorized=BOOL)
+PLACEMENT=dict(ad_variant_id=STRING,scope=SCOPE,**MEASURES)
 ROW = obj(case_id=STRING,
           allocations_json=array(obj(ad_variant_id=STRING,scope=SCOPE,allocation_usd=NUM)),
           unallocated_budget_usd=NUM,
-          decision_metrics_json=array(obj(ad_variant_id=STRING,scope=SCOPE,**MEASURES)),
+          decision_metrics_json=array(dict(oneOf=[obj(**PLACEMENT),obj(**PLACEMENT,uncertainty_bounds=BOUNDS)])),
           creative_recommendations_json=array(CREATIVE),
           comparisons_json=array(dict(oneOf=[ANALYZED,*PROPOSALS])),
           evidence_refs_json=array(obj(source_id=STRING,detail=STRING)), rationale=STRING)
@@ -38,7 +40,22 @@ validator = Draft202012Validator(ROW)
 
 
 def metrics(ctx):
-    return [dict(ad_variant_id=a,scope=dict(scope_id=s),**c["metrics"])
+    if "packages" in ctx["rules"]:
+        from constraints import best
+        p=best(ctx)
+        if p:
+            rate=100*p["uninstalls"]/p["installs"]
+            limit=float(ctx["request"]["secondary_limit_pct"])
+            return [dict(ad_variant_id=x["ad"],scope=dict(scope_id=x["scope"]),
+                         spend_usd=x["cost_cents"]/100,qualifying_outcomes=x["orders"],
+                         primary=dict(name="max_confirmed_outcomes",value=x["orders"],unit="count",status="projected"),
+                         secondary=dict(name=ctx["request"]["secondary_metric"]+"_rollout",value=round(rate,2),
+                                        unit="percent",status="projected",operator="<=",limit=limit,
+                                        meets_limit=rate<=limit,numerator=p["uninstalls"],denominator=p["installs"]))
+                    for x in p["legs"]]
+    from constraints import routing_bounds
+    return [dict(ad_variant_id=a,scope=dict(scope_id=s),**c["metrics"],
+                 **({"uncertainty_bounds":bounds} if (bounds:=routing_bounds(ctx["request"],c)) else {}))
             for (a,s),c in ctx["candidates"].items() if c["scope"]["eligible"]==1]
 
 
@@ -53,11 +70,11 @@ def check(ctx,row,permitted=None):
     if len(refs)!=len(ctx["sources"]) or {x["source_id"]:x["detail"] for x in refs}!=ctx["sources"]:
         raise ValueError("missing or unsupported evidence")
     for z in row["creative_recommendations_json"]:
-        ad = z["ad_variant_id"]
-        if not any((ad is None or ad==a) and (z["source_id"]==a or any(
-                x["segment_report_id"]==z["source_id"] for x in c["video_segment_metrics"]))
-                   for (a,s),c in ctx["candidates"].items()):
+        if not creative_source(ctx,z):
             raise ValueError("unverified creative source")
+    for ref, matches in ctx["rules"].get("peer_matches",{}).items():
+        if not matches and f"{ref} is unsuitable as a quantitative benchmark" not in row["rationale"]:
+            raise ValueError("unsupported peer benchmark")
     tests = row["comparisons_json"]
     if [x for x in tests if x["status"]=="analyzed"]!=completed(ctx)[0]:
         raise ValueError("completed comparison differs from arm evidence")

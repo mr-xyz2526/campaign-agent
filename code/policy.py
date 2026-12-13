@@ -12,7 +12,7 @@ def key(item):
 
 def ranked(ctx, permitted=None):
     r = ctx["request"]
-    block = bool(re.search(r"no partial|complete block|full-budget alternatives|at most one",r["question"],re.I))
+    block = bool(re.search(r"no partial|complete block|full-budget alternatives|at most one(?! misroute)",r["question"],re.I))
     choices = []
     for k,c in ctx["candidates"].items():
         if not c["eligible"] or not c["cap"] or (permitted is not None and k[0] not in permitted):
@@ -43,6 +43,15 @@ def ranked(ctx, permitted=None):
 
 def allocate(ctx, permitted=None):
     budget = cents(ctx["request"]["budget_usd"])
+    rules=ctx["rules"]
+    if "packages" in rules:
+        from constraints import best
+        p=best(ctx)
+        if not p:
+            return [],budget
+        return [dict(ad_variant_id=x["ad"],scope=dict(scope_id=x["scope"]),allocation_usd=x["cost_cents"]/100)
+                for x in p["legs"]],budget-p["cost_cents"]
+    remaining=D(rules.get("ceiling",0))
     room = {}
     funded = []
     order,block = ranked(ctx,permitted)
@@ -51,6 +60,11 @@ def allocate(ctx, permitted=None):
         cap = c["scope"]["max_spend_usd"]
         room.setdefault(sid,cents(cap) if cap is not None else budget)
         amount = min(budget,room[sid],c["cap"])
+        if ad in rules.get("group",[]):
+            factor=(D(c["metrics"]["qualifying_outcomes"])/cents(c["metrics"]["spend_usd"])
+                    if rules["volume"] else D(1))
+            amount=min(amount,int(remaining/factor))
+            remaining-=amount*factor
         if amount<=0 or (block and amount!=c["cap"]):
             continue
         funded.append(dict(ad_variant_id=ad,scope=dict(scope_id=sid),allocation_usd=amount/100))
@@ -62,6 +76,18 @@ def allocate(ctx, permitted=None):
 
 
 def verify(ctx, allocations, balance, permitted=None):
+    from constraints import terms,packages,language,routing_bounds
+    rules=terms(ctx["request"])
+    if "packages" in ctx["rules"]:
+        options=packages(ctx)
+        matching=[p for p in options if p["valid"] and
+                  [(x["ad"],x["scope"],x["cost_cents"]) for x in p["legs"]]==
+                  [(*key(a),cents(a["allocation_usd"])) for a in allocations]]
+        if (allocations and not matching or options!=ctx["rules"]["packages"]
+                or (allocations,cents(balance))!=allocate(ctx,permitted)):
+            raise ValueError("invalid fixed booking")
+        return
+    group_total=D(0)
     seen, spent = set(),defaultdict(int)
     for a in allocations:
         k = key(a)
@@ -70,12 +96,22 @@ def verify(ctx, allocations, balance, permitted=None):
         if not c or k in seen or not c["eligible"] or n<=0 or n>c["cap"]:
             raise ValueError("invalid placement, duplicate or ad cap")
         scope, limit, m = c["scope"],c["limit"],c["metrics"]
+        if ctx["rules"].get("required_language") and language(c)[0]!=ctx["rules"]["required_language"]:
+            raise ValueError("unapproved body language")
+        if (m["qualifying_outcomes"] or 0)<rules["minimum"]:
+            raise ValueError("minimum outcomes")
+        if k[0] in rules.get("group",[]):
+            group_total+=D(n)*m["qualifying_outcomes"]/cents(m["spend_usd"]) if rules["volume"] else n
+            if group_total>rules["ceiling"]:
+                raise ValueError("shared cap")
+        bounded=routing_bounds(ctx["request"],c)
         if (scope["eligible"] != 1 or scope["case_id"] != ctx["request"]["case_id"]
                 or c["ad"]["ad_source"] != "campaign"
                 or c["ad"]["campaign_id"] != ctx["request"]["campaign_id"]
                 or not ctx["allowed"] or m["primary"]["status"] != "confirmed"
                 or m["primary"]["name"] != ctx["request"]["objective"]
-                or m["secondary"]["meets_limit"] is not True or m["secondary"]["status"]!="confirmed"):
+                or (not (bounded and bounded["authorized"]) and
+                    (m["secondary"]["meets_limit"] is not True or m["secondary"]["status"]!="confirmed"))):
             raise ValueError("eligibility or objective")
         capacity = limit.get("remaining_capacity")
         if capacity is not None and (not capacity or n*m["qualifying_outcomes"]>capacity*cents(m["spend_usd"])):

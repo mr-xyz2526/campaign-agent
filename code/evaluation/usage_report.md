@@ -1,17 +1,31 @@
-# Model usage report
+# OpenAI usage
 
-> **Historical baseline report.** These zero-call figures describe the recorded deterministic baseline, not a fresh run of the currently tracked agent. The matching output and traces are ignored local files and are not included in the repository. Regenerate this report from the same tracked-code run as the submission output; see [`docs/PROJECT_STATUS.md`](../../docs/PROJECT_STATUS.md).
+## Final generation and evaluation
 
-Counts are from the full run represented by `output.csv` and the evaluator batches.
+Requests 500. Cache hits 963.
 
-- Requests evaluated: 500
-- Decision model calls: 0
-- Evaluator model calls: 0
-- Total model calls: 0
-- Input tokens: 0
-- Output tokens: 0
-- Total tokens: 0
-- Average tokens per scored request: 0.00
-- Models: none
-- Estimated cost: $0.000000
-- Estimated cost per scored request: $0.000000
+| OpenAI model | Calls | Input | Output | Total | USD |
+|---|---:|---:|---:|---:|---:|
+| gpt-6.2-sol | 5 | 22082 | 1303 | 23385 | 0.057194 |
+| gpt-6-luna | 0 | 0 | 0 | 0 | 0.000000 |
+| gpt-6.1-terra | 0 | 0 | 0 | 0 | 0.000000 |
+| All | 5 | 22082 | 1303 | 23385 | 0.057194 |
+
+Per request 46.77 tokens and USD 0.000114.
+Standard uncached token prices. Cache writes, service discounts and taxes excluded.
+
+## Entire scored job including cache preparation, earlier attempts and final run
+
+Requests 500. Cache hits 963.
+
+| OpenAI model | Calls | Input | Output | Total | USD |
+|---|---:|---:|---:|---:|---:|
+| gpt-6.2-sol | 1547 | 6241821 | 442228 | 6684049 | 16.905922 |
+| gpt-6-luna | 50 | 47486 | 26690 | 74176 | 0.018094 |
+| gpt-6.1-terra | 84 | 105636 | 13533 | 119169 | 0.173301 |
+| All | 1681 | 6394943 | 482451 | 6877394 | 17.097317 |
+
+Per request 13754.79 tokens and USD 0.034195.
+Standard uncached token prices. Cache writes, service discounts and taxes excluded.
+
+The second total includes the first. Cached responses count as zero new tokens. Do not add these totals together.

@@ -64,7 +64,15 @@ def run(root, sample=True, workers=4, live=True):
         tags.update({x["case_id"]:x for x in labels})
 
     def process(r):
-        return solve(root/"dataset",r,tags[r["case_id"]],ResponsesClient(cache,live))
+        client=ResponsesClient(cache,live)
+        for attempt in range(4):
+            try:
+                return solve(root/"dataset",r,tags[r["case_id"]],client)
+            except Exception as exc:
+                print(r["case_id"],str(exc)[:120],flush=True)
+                if not live or attempt==3 or client.blocked or isinstance(exc,ValueError):
+                    raise
+                time.sleep(2**attempt)
 
     with ThreadPoolExecutor(workers) as pool:
         results = list(pool.map(process,requests))

@@ -96,7 +96,9 @@ def measure(r, deliveries, data, unit):
     ids = {x["delivery_id"] for x in deliveries}
     spend = sum(decimal(x["spend_usd"]) for x in deliveries)
     outcomes = latest([x for x in data["outcome_reports"] if x["delivery_id"] in ids
-                       and x["event"] == r["success_event"] and x["stage"] == "outcome"], "delivery_id")
+                       and x["event"] == r["success_event"] and x["stage"] == "outcome" and
+                       ("signed seven-day reconciliation" not in r["question"].lower() or
+                        (x["measurement_definition"] or "").lower().startswith("signed seven-day reconciliation"))], "delivery_id")
     rates = latest([x for x in data["secondary_reports"] if x["delivery_id"] in ids
                     and x["metric"] == r["secondary_metric"]], "delivery_id")
     ps = status(outcomes, "count", len(ids), "measurement_definition")
@@ -191,5 +193,8 @@ def context(folder, r):
     for x in data["ab_tests"]:
         sources[x["comparison_id"]] = "Recorded arms " + ", ".join(
             z["arm_id"]+" "+z["delivery_id"] for z in data["ab_tests"] if z["comparison_id"]==x["comparison_id"])
-    return dict(request=r, brief=brief, override=override, allowed=allowed, allowance=allowance,
+    from constraints import constraints
+    ctx = dict(request=r, brief=brief, override=override, allowed=allowed, allowance=allowance,
                 candidates=candidates, sources=sources, data=data)
+    ctx["rules"]=constraints(ctx)
+    return ctx

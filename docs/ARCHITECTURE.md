@@ -49,3 +49,11 @@ Responses are cached by the request payload, schema, visual bytes and evidence p
 - **Experiment feasibility:** include both arm prices and recognized setup fees; check available testing allowance, remaining budget and timing where the question supplies the information.
 
 See `policy.py` and `evidence.py` for the exact implementation. These calculations are optimization and allocation rules for this challenge dataset, not a general-purpose causal-inference engine.
+
+## Conditions supplied in request text
+
+The evidence layer attaches parsed rules from `constraints.py` before ranking. All 40 minimum-count requests block candidates below the stated count. For the 18 shared limits, the group ledger applies across scope IDs and uses the most recent terms available at the cutoff. A volume cap uses observed outcome yield. The validator recomputes the group total from the funded rows.
+
+The package solver enumerates the fixed standalones, their combination and the mutually exclusive two-market bundle. It uses projected uninstall counts over projected installs, with an additional market check when requested. In case 293 the two standalone buys produce 20 orders at 4/40 uninstalls. In case 442 the Seattle standalone exceeds the local ceiling, leaving the 17-order bundle at 2/30 as the best feasible choice.
+
+A peer needs matching placement, market, audience, outcome definition and window for a quantitative benchmark. An unmatched peer can still supply a creative idea. Body language and audience settings are logged separately. A signed body-copy requirement selects the appropriate script even when the placement uses a different audience language. The language heuristic is specific to the English and Telugu copy in this release.

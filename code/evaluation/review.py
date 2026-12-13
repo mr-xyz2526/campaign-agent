@@ -97,12 +97,18 @@ def review_input(t,ref):
         details.append([c["ad_id"],c["scope_id"],scope["region"],scope["eligible"],c["cap_usd"],
                         c["metrics"]["primary"]["value"],c["metrics"]["secondary"]["value"],
                         c["metrics"]["secondary"]["meets_limit"]])
-    return dict(case_id=t["case_id"],request=evidence["request"],rollout=evidence["rollout"],
+    extra={}
+    if not ref:
+        extra=dict(brief=evidence["brief"],constraints=evidence.get("constraints",{}),
+                   scopes=evidence["scopes"],experiment=evidence["experiment"],
+                   evidence_details=[{k:c[k] for k in ("ad_id","scope_id","facts","metrics","limit","outcomes","secondary","deliveries")}
+                                     for c in evidence["candidates"]])
+    return dict(**extra,case_id=t["case_id"],request=evidence["request"],rollout=evidence["rollout"],
                 unallocated=evidence["unallocated"],visual=evidence["visual"],rationale=output["rationale"],
                 creative=output["creative_recommendations_json"],tests=output["comparisons_json"],
                 worked_rationale=ref["rationale"] if ref else None,
                 columns=["ad","scope","region","eligible","cap","primary","secondary","passes"],
-                candidates=details,ads=evidence["ads"] if (output["creative_recommendations_json"] or re.search(r'[“"]|copy|wording|message',output["rationale"],re.I)) else {})
+                candidates=details,ads=evidence["ads"] if (not ref or output["creative_recommendations_json"] or re.search(r'[“"]|copy|wording|message',output["rationale"],re.I)) else {})
 
 
 def judge(client,batch):

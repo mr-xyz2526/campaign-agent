@@ -70,6 +70,10 @@ class ResponsesClient:
         usage = raw["usage"]
         record.update(input_tokens=usage["input_tokens"], output_tokens=usage["output_tokens"],
                       response_id=raw["id"])
+        if self.cache.name=="scored_responses":
+            folder=self.cache/"usage"
+            folder.mkdir(exist_ok=True)
+            (folder/(raw["id"]+".json")).write_text(compact(record),encoding="utf8")
         if raw["status"] != "completed":
             raise RuntimeError(raw["status"])
         return raw["output"]
