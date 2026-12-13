@@ -1,0 +1,2 @@
+# Local video decoding and content-aware scene/frame selection.
+scenedetect>=0.7,<0.8

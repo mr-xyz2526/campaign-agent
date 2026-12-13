@@ -1,0 +1,14 @@
+# Local challenge artifacts. The supplied dataset/output.csv stays tracked.
+/output.csv
+/output_nonvideo_cases.csv
+/log.txt
+/agent-trace/
+/agent-trace.zip
+/chat_transcript.zip
+/submission-stage/
+/code.zip
+/code/evaluation/non_video_case_ids.txt
+/code/evaluation/nonvideo_test_report.md
+/code/evaluation/video_skipped_case_ids.txt
+/code/evaluation/video_skipped_cases.csv
+.pytest_cache/

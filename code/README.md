@@ -1,77 +1,78 @@
-# Campaign budget agent
+# Campaign planning agent
 
-This solution builds one plan per row in `dataset/marketing_requests.csv`.
+Run from the checkout root with Python 3.12. Install with `python -m pip install -r code/requirements.txt`.
+Set OPENAI_API_KEY in your shell or copy code/.env.example to the ignored code/.env and set it there.
+The client uses the OpenAI Responses endpoint. Legacy model entries in an existing .env are ignored.
+Code must be alongside dataset/ in a folder called code/ when reproducing an extracted submission.
 
-## Design
+## Sample benchmark
 
-- Python's standard library reads the request CSV, campaign briefs, creative catalog, and SQLite reports.
-- Code performs joins, applies the `as_of` cutoff, computes the primary and secondary metrics, enforces eligibility and caps, and checks allocations.
-- A deterministic router sends requests to the LLM when the free-text question includes creative review, a test or comparison, custom booking/projection rules, pending evidence called out by the client, a metric tie, or an unresolved objective/value.
-- An LLM-routed case receives the complete relevant case packet: the verbatim request, brief, all candidate ad/scope pairs, metrics, caps, reporting statuses, completed comparisons, and relevant creative. It returns a strict JSON plan; code validates the plan before using it.
-- Routine cases use the deterministic policy and a factual rationale template. A model response that violates an eligibility, secondary-metric, cap, or budget check is rejected in favor of the deterministic fallback.
-- Creative observations are cached by media path in `code/.cache/asset_observations.json`. Hosted video files are uploaded only while processing a run and are deleted at the end.
-- Per-case retrieval, routing, and decisions are recorded in `code/traces/agent_trace.jsonl` for the evaluator.
-
-The model is not asked to calculate metric values. Supported primary objectives are `cost_per_outcome` (minimize), `max_confirmed_outcomes` (maximize), and `net_value` (maximize when a value is supplied). Secondary checks honor the request's operator (`<=` or `>=`). Pending or incomplete evidence is never treated as confirmed.
-
-## Configure the model
-
-Set these environment variables before a full run, either in your shell or in a local `code/.env` file. The agent reads that file automatically. Start from `code/.env.example`; `.env` is ignored by Git.
-
-```text
-OPENAI_API_KEY=your-key-here
-OPENAI_MODEL=gpt-6.2-sol
-OPENAI_VIDEO_MODEL=gpt-6.3-astra
+```sh
+python code/main.py --sample
+python code/evaluation/main.py --sample
+python -m pytest -q code/test_guardrails.py
 ```
 
-GPT-6.2 Sol is the default for text and image cases. Requests that attach a video use GPT-6.3 Astra because Sol does not currently support video input. This preserves video analysis for the cases that need it while using Sol for the rest. You can override either model with the environment variables above. The default endpoint is OpenAI's Responses API at `https://api.openai.com/v1`. See the [GPT-6.2 Sol model page](https://developers.openai.com/api/docs/models/gpt-6.2-sol), [video understanding guide](https://developers.openai.com/api/docs/guides/tools-video-understanding), and [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs?api-mode=responses).
+Both scripts accept --workers 4 (default) and --cached-only to prevent network calls.
+The latter needs an existing matching response cache. The agent reads only the selected input
+CSV. Only the evaluator reads the worked plans. The sample output, trace and reports live in
+code/.cache/sample/ under output.csv, traces/ and evaluation/. The sample reports are isolated
+from any old scored results. A cached replay checks the same decisions and is not a new
+independent model trial.
 
-Optional settings:
+## Scored run
 
-```text
-OPENAI_BASE_URL=https://api.openai.com/v1
-OPENAI_TIMEOUT_SECONDS=180
-OPENAI_MAX_OUTPUT_TOKENS=5000
-# OPENAI_GPT_6_2_SOL_INPUT_USD_PER_MILLION=
-# OPENAI_GPT_6_2_SOL_OUTPUT_USD_PER_MILLION=
-# OPENAI_GPT_6_3_ASTRA_INPUT_USD_PER_MILLION=
-# OPENAI_GPT_6_3_ASTRA_OUTPUT_USD_PER_MILLION=
-```
+Generate the root output.csv with `python code/main.py --scored`. Then run
+`python code/evaluation/main.py --scored`. These commands replace the corresponding generated
+artifacts. Include the matching code/traces/agent_trace.jsonl, run.json, judge.json,
+evaluation_usage.json and code/evaluation/{evaluation,usage_report}.md in the submission.
+Exclude local .env files, old traces and reports, .cache/, bytecode, local packages, test outputs,
+the dataset and development logs. Follow SUBMISSION.md for packaging and the separate transcript.
 
-Set per-model token prices to get a cost estimate in `evaluation/usage_report.md`. Keep your real API key in the ignored `.env` file or your shell environment; never commit or share it in chat.
+## Decisions and evidence
 
-## Run
+- Luna classifies ten questions at a time. Its task description can guide interpretation.
+  It cannot alter budgets or observed metrics.
+- Read-only SQL restricts deliveries, report publication and both dates of each limit before any
+  model sees the case. The latest available snapshot supplies each event. A future settlement
+  date can appear on an already published pending row. No later count is inferred.
+- Python uses cents, compares the raw secondary fraction before rounding and keeps a shared
+  ledger per scope. A measured zero is distinct from unavailable, pending and partial evidence.
+  Net value and volume use observed return per dollar for divisible buys. Indivisible quotes
+  use whole projected outcomes and cannot be partially funded. Capacity in units is converted
+  conservatively using the observed outcome yield. A positive capacity is not a guarantee of future demand.
+- Brief totals bound the request and test amounts. The numeric guardrail and remaining budget
+  come from the request. Explicit alternate objectives take precedence when supported by the
+  request text. Unresolved mismatches are held for review.
+- Sol receives the computed rollout and relevant case packet via a case-bound function.
+  Creative sign-offs may restrict the set of ads. Python reranks the allowed set and validates
+  the result. Responses and function arguments use strict schemas. Local closed JSON schemas
+  also validate all parsed CSV fields. Media descriptions are evidence, never spend authorization.
+- Terra receives selected images and OpenCV frames at segment midpoints and regular intervals.
+  Related copy is available directly from SQL. The separate video_evidence.py utility can build
+  a scene manifest. Frame sampling can miss brief visuals and cannot verify spoken audio.
+- Only fully assigned comparisons support findings. Arm summaries use the arm's own delivery
+  IDs. Proposed test costs include both arms and recognized fees, without reducing rollout
+  balance. Signed slots use capacity, delivery days and reporting lag when provided.
+- The evaluator reconstructs the cutoff packet and validates the emitted CSV, allocations,
+  evidence references and tests. Sol checks the recommendation in batches of four. The local
+  benchmark additionally checks worked placements, every supplied metric, SQL citation coverage,
+  creative targets and edit topics, completed arms and proposed economics. Free text is judged
+  semantically. Model judgments can vary. There is no published official scoring formula here.
 
-From the repository root:
+## Cost and limits
 
-```bash
-python code/main.py
-```
+Responses are cached by instructions, schema, inputs, visual bytes and tool evidence in separate
+sample and scored directories. Use a fresh cache for a cold measurement. Cached work costs zero
+on replay. For a resumed run retain the earlier call records to account for development spend.
+Prices in llm_client.py are standard USD per million input/output tokens from the OpenAI model
+pages for [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol),
+[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) and
+[Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra).
+Review these before a new run. Usage estimates exclude service discounts, taxes and cache writes.
 
-Useful development options:
-
-```bash
-python code/main.py --limit 5
-python code/main.py --case-id case_01 --case-id case_08
-python code/main.py --no-llm
-python code/main.py --force-llm
-```
-
-The default output is the root `output.csv`. The required columns and JSON-array fields follow `problem_statement.md` and `dataset/output_json.md`.
-
-## Evaluate
-
-After generating the full `output.csv` and traces:
-
-```bash
-python code/evaluation/main.py
-```
-
-The evaluator runs exact checks for row coverage, JSON shape, evidence references, budget reconciliation, eligibility, and caps, then asks the LLM to judge evidence use, reasoning, creative claims, and decision quality in batches. Use `--skip-llm` for only the deterministic checks. It writes one verdict per case to `code/evaluation/evaluation.md` and updates the usage report.
-
-## Reproducibility and limitations
-
-- Data is filtered at each case's `as_of` date. Candidate performance only uses the matching success event and secondary metric.
-- The deterministic fallback uses observed confirmed results, hard limits, and caps. It does not claim a marginal-return curve for spend above observed history.
-- LLM output can vary by model and prompt. The response schema, per-case trace, and deterministic validator make that variation inspectable.
-- Estimated model cost is only produced when both token price settings are supplied.
+The 37 examples are development data. Their coverage does not establish generalization to all
+booking language, creative approvals or unseen test designs. Exact checks reuse the agent's
+evidence calculations, so the separate comparison with worked metrics and the synthetic tests
+matter. Unknown source IDs, invalid schema values and incomplete coverage block acceptance.
+A passing review does not independently prove every statement in generated prose.
