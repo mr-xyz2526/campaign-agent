@@ -1,2 +1,4 @@
-# Local video decoding and content-aware scene/frame selection.
+# OpenCV is imported by the live still/video inspection path and local video utility.
+opencv-python-headless>=4.10,<6
+# Local content-aware scene/frame selection utility.
 scenedetect>=0.7,<0.8

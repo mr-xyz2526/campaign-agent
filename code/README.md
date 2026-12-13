@@ -1,78 +1,87 @@
 # Campaign planning agent
 
-Run from the checkout root with Python 3.12. Install with `python -m pip install -r code/requirements.txt`.
-Set OPENAI_API_KEY in your shell or copy code/.env.example to the ignored code/.env and set it there.
-The client uses the OpenAI Responses endpoint. Legacy model entries in an existing .env are ignored.
-Code must be alongside dataset/ in a folder called code/ when reproducing an extracted submission.
+This is the implementation README packaged with the solution. Run commands from the repository root, where `code/` and `dataset/` are siblings. The challenge contract is in [`../problem_statement.md`](../problem_statement.md); the design is explained in [`../docs/ARCHITECTURE.md`](../docs/ARCHITECTURE.md). Current evaluation limitations are listed in [`../docs/PROJECT_STATUS.md`](../docs/PROJECT_STATUS.md).
 
-## Sample benchmark
+## Requirements and configuration
 
-```sh
-python code/main.py --sample
-python code/evaluation/main.py --sample
-python -m pytest -q code/test_guardrails.py
+- Python 3.12
+- `OPENAI_API_KEY` for live model calls
+- Packages in `code/requirements.txt`
+
+Windows PowerShell setup:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+py -m pip install -r code\requirements.txt
+Copy-Item code\.env.example code\.env
 ```
 
-Both scripts accept --workers 4 (default) and --cached-only to prevent network calls.
-The latter needs an existing matching response cache. The agent reads only the selected input
-CSV. Only the evaluator reads the worked plans. The sample output, trace and reports live in
-code/.cache/sample/ under output.csv, traces/ and evaluation/. The sample reports are isolated
-from any old scored results. A cached replay checks the same decisions and is not a new
-independent model trial.
+Set `OPENAI_API_KEY` in the ignored `code/.env` file, or in the shell environment. Do not add a key to a tracked file, trace, report, or archive. On macOS/Linux, replace `py -3.12` with `python3.12` and use the platform’s virtual-environment activation command.
 
-## Scored run
+The API client calls OpenAI’s Responses endpoint. Model IDs are defined in `llm_client.py`: Luna for request-question classification, Sol for conditional case interpretation and semantic review, and Terra for selected visual inputs. Legacy model names in `.env` are ignored.
 
-Generate the root output.csv with `python code/main.py --scored`. Then run
-`python code/evaluation/main.py --scored`. These commands replace the corresponding generated
-artifacts. Include the matching code/traces/agent_trace.jsonl, run.json, judge.json,
-evaluation_usage.json and code/evaluation/{evaluation,usage_report}.md in the submission.
-Exclude local .env files, old traces and reports, .cache/, bytecode, local packages, test outputs,
-the dataset and development logs. Follow SUBMISSION.md for packaging and the separate transcript.
+## Run the 37-case sample
 
-## Decisions and evidence
+```powershell
+py code\main.py --sample
+py code\evaluation\main.py --sample
+```
 
-- Luna classifies ten questions at a time. Its task description can guide interpretation.
-  It cannot alter budgets or observed metrics.
-- Read-only SQL restricts deliveries, report publication and both dates of each limit before any
-  model sees the case. The latest available snapshot supplies each event. A future settlement
-  date can appear on an already published pending row. No later count is inferred.
-- Python uses cents, compares the raw secondary fraction before rounding and keeps a shared
-  ledger per scope. A measured zero is distinct from unavailable, pending and partial evidence.
-  Net value and volume use observed return per dollar for divisible buys. Indivisible quotes
-  use whole projected outcomes and cannot be partially funded. Capacity in units is converted
-  conservatively using the observed outcome yield. A positive capacity is not a guarantee of future demand.
-- Brief totals bound the request and test amounts. The numeric guardrail and remaining budget
-  come from the request. Explicit alternate objectives take precedence when supported by the
-  request text. Unresolved mismatches are held for review.
-- Sol receives the computed rollout and relevant case packet via a case-bound function.
-  Creative sign-offs may restrict the set of ads. Python reranks the allowed set and validates
-  the result. Responses and function arguments use strict schemas. Local closed JSON schemas
-  also validate all parsed CSV fields. Media descriptions are evidence, never spend authorization.
-- Terra receives selected images and OpenCV frames at segment midpoints and regular intervals.
-  Related copy is available directly from SQL. The separate video_evidence.py utility can build
-  a scene manifest. Frame sampling can miss brief visuals and cannot verify spoken audio.
-- Only fully assigned comparisons support findings. Arm summaries use the arm's own delivery
-  IDs. Proposed test costs include both arms and recognized fees, without reducing rollout
-  balance. Signed slots use capacity, delivery days and reporting lag when provided.
-- The evaluator reconstructs the cutoff packet and validates the emitted CSV, allocations,
-  evidence references and tests. Sol checks the recommendation in batches of four. The local
-  benchmark additionally checks worked placements, every supplied metric, SQL citation coverage,
-  creative targets and edit topics, completed arms and proposed economics. Free text is judged
-  semantically. Model judgments can vary. There is no published official scoring formula here.
+The agent writes `code/.cache/sample/output.csv`, its trace under `code/.cache/sample/traces/`, and sample reports under `code/.cache/sample/evaluation/`. The sample evaluator compares against the worked plans in `dataset/sample_output.csv`; the agent itself reads only the selected request CSV and does not read worked answers.
 
-## Cost and limits
+The agent and evaluator may make API calls and incur charges. Luna classification runs on every batch of ten questions. Conditional Sol decisions, Terra visual inspections, and Sol semantic evaluation calls add to usage. Cached responses avoid a new paid call but are not an independent model trial. `--cached-only` prevents network calls and fails if an exact matching cache entry is unavailable.
 
-Responses are cached by instructions, schema, inputs, visual bytes and tool evidence in separate
-sample and scored directories. Use a fresh cache for a cold measurement. Cached work costs zero
-on replay. For a resumed run retain the earlier call records to account for development spend.
-Prices in llm_client.py are standard USD per million input/output tokens from the OpenAI model
-pages for [Sol](https://developers.openai.com/api/docs/models/gpt-6.2-sol),
-[Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) and
-[Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra).
-Review these before a new run. Usage estimates exclude service discounts, taxes and cache writes.
+The offline guardrail suite can be run with:
 
-The 37 examples are development data. Their coverage does not establish generalization to all
-booking language, creative approvals or unseen test designs. Exact checks reuse the agent's
-evidence calculations, so the separate comparison with worked metrics and the synthetic tests
-matter. Unknown source IDs, invalid schema values and incomplete coverage block acceptance.
-A passing review does not independently prove every statement in generated prose.
+```powershell
+py -m pytest -q code/test_guardrails.py
+```
+
+## Run all 500 scored requests
+
+```powershell
+py code\main.py --scored
+py code\evaluation\main.py --scored
+```
+
+The agent writes `output.csv` at the repository root, one trace per request to `code/traces/agent_trace.jsonl`, and run metadata beside the trace. The evaluator validates the exact CSV and trace, writes `code/evaluation/evaluation.md` and `code/evaluation/usage_report.md`, and records review/usage artifacts in `code/traces/`. These generated paths are ignored by Git. The scored output is not the blank `dataset/output.csv` template.
+
+To use fewer worker threads, add `--workers 2` (default: 4). To run without network access, add `--cached-only` to each command and ensure the cache matches the code, prompts, schemas, inputs, and evidence. A fresh cache is required for a new paid-cost measurement.
+
+## Data and decision policy
+
+- Request questions are not discarded. Luna reads the complete free-text question in batches of ten and labels possible visual work, experiment design, and special booking conditions.
+- SQL retrieval is read-only and case-scoped. It filters delivery dates and report publication dates by `as_of`; ad-limit rows must also be effective on or before that date. A report published by the cutoff may still explicitly be pending settlement.
+- Python calculates primary and secondary metrics, ranks placements, and allocates integer cents. Confirmed eligibility, secondary-limit compliance, budget balance, scope/ad caps, fulfillment capacity, and evidence references are checked independently of model prose.
+- When interpretation is needed, Sol sees the complete evidence packet for that case: brief, request, retrieved candidate data, calculations, current rollout, comparisons, selected media observations, and citation IDs. It is not given only the flagged fields.
+- When actual visual details can affect the answer, OpenCV extracts selected stills or video frames and Terra describes only visible content. The agent does not inspect audio; frame sampling may miss short-lived visual details.
+- Completed A/B summaries use each arm’s assigned delivery IDs. New test costs and timing are checked separately from rollout allocations when the request supplies test conditions.
+- The evaluator first checks schema, request/trace coverage, cutoffs, arithmetic, evidence, caps, citations and test feasibility. Sol then reviews semantic quality in batches of four. A semantic `pass` cannot override a hard-check failure.
+
+See [ARCHITECTURE.md](../docs/ARCHITECTURE.md) for module ownership, equations, and model call boundaries.
+
+## Reproducibility and limitations
+
+Exact output can vary with live model responses, model availability, prompt/schema/code changes, and cache contents. Retain call records when resuming a run so development spend is not omitted from usage totals. The usage report uses the standard input/output token prices in `llm_client.py`; it excludes discounts, taxes and cache writes.
+
+The sample contains 37 worked requests; it is not proof of performance on all 500 cases. Current checked-in reports are a recorded deterministic baseline with semantic review skipped, and local generated output/trace artifacts are ignored. They do not currently establish that the tracked agent has passed the complete evaluation. See [`../docs/PROJECT_STATUS.md`](../docs/PROJECT_STATUS.md) before preparing a submission.
+
+## Packaging
+
+Follow [`../SUBMISSION.md`](../SUBMISSION.md). Package the contents of `code/` so these paths exist in the archive:
+
+```text
+main.py
+campaign_agent.py
+requirements.txt
+README.md
+evaluation/evaluation.md
+evaluation/usage_report.md
+traces/agent_trace.jsonl
+traces/run.json
+traces/judge.json
+traces/evaluation_usage.json
+```
+
+Keep `.env`, API keys, caches, bytecode, the dataset, generated root outputs, and development logs out of `code.zip`. Generate and inspect a fresh archive from the exact run being submitted.

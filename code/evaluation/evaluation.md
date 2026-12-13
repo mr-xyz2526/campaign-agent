@@ -1,5 +1,7 @@
 # Evaluation results
 
+> **Historical baseline report.** The recorded run marks all 500 cases `NEEDS REVIEW` because semantic review was skipped. Its generated CSV and traces are local ignored artifacts, and the report has not been reproduced from the currently tracked agent. See [`docs/PROJECT_STATUS.md`](../../docs/PROJECT_STATUS.md) before treating these checks as current agent validation.
+
 Scored cases reviewed: 500
 
 ## case_36: NEEDS REVIEW
