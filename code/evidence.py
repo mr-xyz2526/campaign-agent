@@ -101,6 +101,10 @@ def measure(r, deliveries, data, unit):
                         (x["measurement_definition"] or "").lower().startswith("signed seven-day reconciliation"))], "delivery_id")
     rates = latest([x for x in data["secondary_reports"] if x["delivery_id"] in ids
                     and x["metric"] == r["secondary_metric"]], "delivery_id")
+    # Reconciliation updates a count within the same retained-order definition.
+    outcomes=[dict(x,measurement_definition=None) if
+              (x["measurement_definition"] or "").startswith("Signed return reconciliation.")
+              and r["success_event"].startswith("retained_") else x for x in outcomes]
     ps = status(outcomes, "count", len(ids), "measurement_definition")
     n = sum(x["count"] for x in outcomes) if ps == "confirmed" else None
     goal = r["objective"]

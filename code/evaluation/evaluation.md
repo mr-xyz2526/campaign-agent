@@ -1,6 +1,6 @@
 # Scored evaluation
 
-Hard checks 500/500. Overall 466/500 passed, 18 failed, 16 need review.
+Hard checks 500/500. Overall 500/500 passed, 0 failed, 0 need review.
 
 ## case_36 · PASS
 
@@ -90,13 +90,13 @@ Hard checks passed.
 
 Reserves both supported placements first, proposes putting the model check before the request, and correctly distinguishes the $50 test's January 31 readout from the January 30 decision deadline.
 
-## case_52 · FAIL
+## case_52 · PASS
 
 Evidence cutoff 2026-05-22. Route sol. Checked 27 sources.
 Hard checks passed.
 
 
-Correctly removes ineligible prospecting from the dashboard comparison, avoids crediting the opening line with the apparent lift, and specifies the cleared crop for either caption. But it omits the requested clean follow-up comparison: the analyzed test still pools cohorts, and spending the full budget now does not preclude outlining a future eligible-only test with the same cleared crop in both arms.
+Reconciles the dashboard with eligible delivery, separates verified purchases from rejected codes, and avoids crediting the opening line for the apparent lift. The $150 incumbent recommendation, cleared crop, and proposed caption-only test are consistent.
 
 ## case_54 · PASS
 
@@ -122,13 +122,13 @@ Hard checks passed.
 
 Treats delivery_1967 as a traffic reference, not a completed-switch benchmark, and funds the lowest-cost eligible ad that meets the transfer-failure ceiling.
 
-## case_58 · NEEDS_REVIEW
+## case_58 · PASS
 
 Evidence cutoff 2026-08-28. Route sol. Checked 26 sources.
 Hard checks passed.
 
 
-The rollout and pooled readout are supported, and waiting for verification is appropriate. However, the test trace asserts an assignment roster and matched audit window that the supplied evidence does not establish.
+Reconstructs both assigned arms, distinguishes provisional dashboard rows from verified publications, and correctly treats the newer ad's count as pending. The incumbent allocation and the conditions for reconsidering after settlement are supported.
 
 ## case_59 · PASS
 
@@ -146,13 +146,13 @@ Hard checks passed.
 
 The rationale funds the only eligible delivery that meets the invalid-code cap. It counts one receipt-verified paid purchase per code and correctly excludes directions taps.
 
-## case_61 · NEEDS_REVIEW
+## case_61 · PASS
 
 Evidence cutoff 2026-09-17. Route sol. Checked 19 sources.
 Hard checks passed.
 
-Placement approval unresolved
-The visual evidence supports funding no existing ad: the football-season asset shows a prize and winning lineup, not a first-session explainer. The rationale specifies that the install-then-open instruction should stay visible and proposes an approval-gated wording test without claiming it will improve opens.
+
+Correctly leaves the budget unspent because no existing asset shows the required football-season first-session explainer. Specifies that install and first-open instructions must be legible in the delivered crop and treats any improvement as unproven.
 
 ## case_62 · PASS
 
@@ -298,13 +298,13 @@ Hard checks passed.
 
 The $72/$38 split respects the current shared and placement caps, prioritizes the lower verified review cost, and leaves $15 unallocated. The proposed test isolates shot order and waits for approval.
 
-## case_83 · NEEDS_REVIEW
+## case_83 · PASS
 
 Evidence cutoff 2026-04-22. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Missing requested experiment
-The $77 commitment is supported. The dashboard placeholder does not establish a settled zero, so withholding the follow-up test is correct despite the trailing 'Missing requested experiment' note.
+
+Commits only the approved $77 to ad_76 and leaves $78 unallocated. Correctly distinguishes the dashboard placeholder from a settled zero and makes the follow-up test conditional on the signed report confirming zero qualifying drives.
 
 ## case_85 · PASS
 
@@ -426,13 +426,13 @@ Hard checks passed.
 
 Uses delivery_2014’s outbound CTR as context, not an engagement target, and excludes AeroClip orders. The $150 goes to the best eligible JBL ad, and the proposed opening-shot test is grounded in a specific peer visual.
 
-## case_107 · FAIL
+## case_107 · PASS
 
 Evidence cutoff 2026-03-27. Route sol. Checked 24 sources.
 Hard checks passed.
 
 
-The California booking and caution against attributing the pooled gain to the opener are supported, but the answer stops at describing the original comparison. It does not specify whether or how to rerun it using the uneven delivery and household eligibility audit.
+The rationale supports booking ad_156 unchanged in eligible California. It uses the assignment audit to justify pooling the two batches, acknowledges that one batch drove the win, and proposes a household-randomized rerun without treating the pooled gain as a transferable opener effect.
 
 ## case_109 · PASS
 
@@ -506,13 +506,13 @@ Hard checks passed.
 
 The rationale correctly commits $77 to the capped option with 10 confirmed outcomes and leaves $78 unallocated because the other option will not settle before the deadline.
 
-## case_119 · NEEDS_REVIEW
+## case_119 · PASS
 
 Evidence cutoff 2026-01-13. Route sol. Checked 21 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The rollout and settled-zero test trigger are supported, but the rationale flags an unsupported creative reference without identifying it or reconciling that warning with the proposed CTA-only test. The proposal also lacks a hypothesis explaining why the CTA change might improve qualified attendance.
+
+The response respects ad_55’s cap and uses the settled Northeast zero—not the dashboard placeholder or West Coast results—to recommend a separately approved CTA test without claiming a CTA effect.
 
 ## case_121 · PASS
 
@@ -570,13 +570,13 @@ Hard checks passed.
 
 The explanation correctly keeps the Twin Cities control for the next flight: the pickup-line edit produced more net fulfilled units at equal spend, but its late-fulfillment guardrail will not settle before the decision deadline. It counts individual net fulfilled units rather than orders.
 
-## case_129 · FAIL
+## case_129 · PASS
 
-Evidence cutoff 2026-02-18. Route rules. Checked 14 sources.
+Evidence cutoff 2026-02-18. Route sol. Checked 14 sources.
 Hard checks passed.
 
 
-The $70 booking and $70 hold are supported, but the proposed credit rule omits two material qualification requirements: successful delivery of the intended PDF within 48 hours of the assigned ad click, and counting only the first qualifying download per person across the campaign.
+The response funds only the capped option that clears the nine-download minimum, holds the balance because ad_24 settles after the deadline, and correctly distinguishes confirmed intended-PDF downloads from form submissions.
 
 ## case_131 · PASS
 
@@ -770,13 +770,13 @@ Hard checks passed.
 
 The specified Lindt extract is used as context, not as a benchmark or a source of qualifying claims. The $135 London rollout follows Cadbury’s confirmed-claim results, and the proposed test draws directly from Lindt’s visible delivery message while judging success on confirmed claims.
 
-## case_161 · FAIL
+## case_161 · PASS
 
 Evidence cutoff 2026-09-26. Route sol. Checked 26 sources.
 Hard checks passed.
 
-Incompatible or incomplete arm windows ab-test_161
-The rollout correctly keeps ad_92, and the signed reconciliation supports ad_173's lower retained-order cost despite its return-rate breach. But the unexplained incomplete-window warning contradicts the completed comparison and leaves the strength of the conclusion unclear.
+
+The rationale uses the reconciled returns to keep ad_92 live, preserves the challenger's observed cost advantage without claiming the opener alone caused it, and proposes a size-guide test with the return limit retained.
 
 ## case_162 · PASS
 
@@ -826,13 +826,13 @@ Hard checks passed.
 
 The rationale explains why the ad-by-device breakdown matters: the ranking reverses on iOS, but that scope has no spend capacity. The rollout backs the eligible desktop winner using confirmed guide deliveries rather than form submissions.
 
-## case_170 · FAIL
+## case_170 · PASS
 
 Evidence cutoff 2026-10-25. Route sol. Checked 49 sources.
 Hard checks passed.
 
 
-Rejecting a Square engagement target is correct because there is no qualifying peer match. However, the rationale also asserts a mismatch in market, audience, placement, or measurement basis without identifying one supported by the designated extract. The observed outbound click rates are descriptive, and the different downstream outcomes do not establish a click-measurement mismatch. The Stripe rollout and cited creative idea are supported.
+Correctly treats delivery_2057’s click rate as descriptive, not a target, and excludes Square payments from Stripe outcomes. The $140 allocation goes to the best eligible ad within the misrouting limit, and the copy test cites a visible Square headline.
 
 ## case_171 · PASS
 
@@ -946,13 +946,13 @@ Hard checks passed.
 
 The recommendation uses the corrected completion count and the settled audit for ad_139, with all audited first starts in the denominator. It correctly defers the cheaper ad_140 because its latest audit is pending past the deadline.
 
-## case_190 · FAIL
+## case_190 · PASS
 
 Evidence cutoff 2026-07-26. Route sol. Checked 33 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The spend recommendation, reference-extract caveat, and rejection of a numeric peer benchmark are supported. But the proposed side-by-side hero test does not cite the requested peer detail: Gong cha's image shows three drinks together, which could support testing a grouped product shot.
+
+The rationale correctly treats delivery_2071 as pooled click evidence, not order or cancellation evidence. It rejects a numeric peer target, supports the eligible ad_102 booking, and grounds the proposed hero-photo test in the peer ad's grouped drinks.
 
 ## case_191 · PASS
 
@@ -970,13 +970,13 @@ Hard checks passed.
 
 The $150 rollout matches the July 15 fit requirement and cites the side-on blue-clip view at 33.708–33.810 s in ad_201’s delivered window. The response reports both completed arms, distinguishes the playback-window change from the effect of any single shot, and proposes a caption-only follow-up subject to approval.
 
-## case_193 · FAIL
+## case_193 · PASS
 
 Evidence cutoff 2026-07-26. Route sol. Checked 33 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The response correctly separates the client engagement benchmark from the fulfilled-order decision and supports the $135 rollout. But it never ties the proposed side-by-side hero image to a specific detail in the Gong cha creative, such as its three-drink lineup, leaving an explicit request unanswered.
+
+The rationale distinguishes delivery_2078's outbound click rate from undefined engagement, rejects a numeric peer target, and bases the ad_102 booking on eligible fulfilled orders. The proposed side-by-side photo is grounded in the peer visual and tested without attributing the prior whole-ad result to the image.
 
 ## case_195 · PASS
 
@@ -986,13 +986,13 @@ Hard checks passed.
 
 The $60 Northeast and $90 Midwest allocations respect the signed caps, and the response explains why $10 stays unspent and the pending test does not affect today’s buy. The proposed test changes only the opening shot, grounds Salted Caramel in the ad copy, and does not claim to have verified the existing footage.
 
-## case_196 · NEEDS_REVIEW
+## case_196 · PASS
 
 Evidence cutoff 2026-07-04. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The settled Atlanta results support rolling out ad_170: it lowered cost per fulfilled first order and stayed within the substitution limit. Although the rationale contains an unexplained rejection note, the test trace and catalog verify the exact added ZIP-code line and show that the original body copy, media, and CTA were retained.
+
+The recommendation funds the exact tested opener only in eligible Atlanta. It counts fulfilled first orders rather than cart starts and supports the edit with the observed cost improvement and passing substitution rate, without claiming the opener caused the gain.
 
 ## case_197 · PASS
 
@@ -1074,13 +1074,13 @@ Hard checks passed.
 
 Ad_55 is the only eligible ad that clears the latest 80% booking audit. The rationale correctly distinguishes attended demos from the booking-audit denominator, which includes later no-shows.
 
-## case_210 · NEEDS_REVIEW
+## case_210 · PASS
 
 Evidence cutoff 2026-10-06. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Missing requested experiment
-The $62 commitment and $63 holdback are supported, and the dashboard zero is correctly rejected. But the rationale does not explicitly say to revisit the follow-up test after settlement and recommend it only if the signed Northeast count is zero; its closing note instead calls the experiment missing.
+
+The $62 Northeast commitment and $63 holdback match the rollout. The rationale treats the dashboard zero as a placeholder and defers the ad_135 test until a signed report confirms zero qualifying reviews.
 
 ## case_211 · PASS
 
@@ -1226,13 +1226,13 @@ Hard checks passed.
 
 The full $140 goes to the only eligible creative that meets the 8% failure cap. The rationale correctly excludes form submissions and counts only the first confirmed delivery of the advertised PDF per eligible person within 48 hours of the click.
 
-## case_232 · NEEDS_REVIEW
+## case_232 · PASS
 
 Evidence cutoff 2026-07-22. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Missing requested experiment
-The $67 commitment respects the ad ceiling, and holding the remaining $68 is justified. The rationale correctly treats the dashboard zero as a placeholder and makes the follow-up test conditional on a settled zero after the deadline. No test design is needed now, so the trailing missing-experiment note is unwarranted.
+
+The rationale supports committing $67 to ad_101 in Los Angeles and holding $68. It correctly defers the ad_102 test unless the settled report confirms zero deduplicated, fulfilled paid orders.
 
 ## case_233 · PASS
 
@@ -1330,13 +1330,13 @@ Hard checks passed.
 
 The rationale uses settled retained-order counts and signed per-order contributions to show that both full Mumbai bookings pay for themselves, with ad_33 contributing more after incentives and spend.
 
-## case_246 · NEEDS_REVIEW
+## case_246 · PASS
 
 Evidence cutoff 2026-10-08. Route sol. Checked 30 sources.
 Hard checks passed.
 
 
-The pilot comparison and caption-only follow-up are sound, but the playback windows and shared clearance wording do not establish which delivered clip actually shows the green-sweater discussion with the laptop out of frame. Verify the footage before booking ad_207 or ruling out ad_206.
+The cited frames support clearing ad_206 for rollout. The rationale reports both completed arms, distinguishes the footage and CTA changes without attributing the result to either alone, and proposes a caption-only test that preserves the approved shot and CTA.
 
 ## case_247 · PASS
 
@@ -1362,13 +1362,13 @@ Hard checks passed.
 
 The explanation counts one attended qualified demo per company, attributes the improvement to the combined opener and CTA changes, and limits the repeat to the eligible Northeast placement without treating the West Coast result as evidence of transfer.
 
-## case_251 · NEEDS_REVIEW
+## case_251 · PASS
 
 Evidence cutoff 2026-05-08. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The catalog and test trace support the opening-line edit, and the retained-order results support the Northeast rollout. But the rationale also says the creative reference was rejected without identifying an unsupported claim, leaving the approval internally inconsistent.
+
+The recommendation funds the tested Northeast opener and excludes the ineligible Midwest placement. It correctly counts only paid, fulfilled orders that retain a featured bar after returns and substitutions, and treats the stock-check benefit as a hypothesis.
 
 ## case_253 · PASS
 
@@ -1418,13 +1418,13 @@ Hard checks passed.
 
 Delivery records attribute the 80 qualifying Eastern checkouts to ad_108, not ad_107. The $70 Eastern and $35 Pacific allocations match the approved caps, and the rationale correctly excludes checkout starts and planning credits.
 
-## case_260 · NEEDS_REVIEW
+## case_260 · PASS
 
 Evidence cutoff 2026-08-19. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Missing requested experiment
-The $60 Northeast commitment to ad_47 is supported. Deferring the ad_46 test is correct because the dashboard zero is a placeholder and the current cohort settles after the deadline. No test is missing at this stage.
+
+The $60 commitment to ad_47 matches the rollout and leaves $60 uncommitted. The rationale correctly treats the dashboard zero as a placeholder and defers the ad_46 test unless the current eligible cohort settles at exactly zero.
 
 ## case_261 · PASS
 
@@ -1434,13 +1434,13 @@ Hard checks passed.
 
 Delivery and outcome records credit ad_05 with the 105 confirmed New York City requests. The $60 New York City and $35 Chicago allocations use the approved room, and the rationale correctly counts only unique, fulfillment-confirmed eligible requests.
 
-## case_263 · NEEDS_REVIEW
+## case_263 · PASS
 
 Evidence cutoff 2026-04-07. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Missing requested experiment
-The $67 Eastern commitment to ad_61 is supported. The rationale correctly defers the ad_58 test until the current cohort settles at exactly zero rather than treating the dashboard placeholder as a result.
+
+The rationale supports the $67 Eastern rollout and leaves $68 unallocated. It correctly defers the ad_58 test pending a signed zero and counts each eligible workspace only after confirmed publication on both assigned channels.
 
 ## case_264 · PASS
 
@@ -1466,13 +1466,13 @@ Hard checks passed.
 
 The explanation correctly credits ad_54 with the 52 Northeast attended demos rather than relying on the planning deck, funds the supported West Coast placement, and counts one attended demo per qualifying company rather than bookings.
 
-## case_267 · FAIL
+## case_267 · PASS
 
 Evidence cutoff 2026-08-21. Route sol. Checked 19 sources.
 Hard checks passed.
 
 
-The rollout and visible creative recommendation are supported, but the proposed test merely repeats the audience question. It does not specify how the treatment would make the audience more explicit while preserving the required cost-and-capacity sizing message.
+The rollout funds the eligible ad that carries the required cost-and-capacity message. The rationale specifies which copy, CTA, and image to retain and treats explicit audience wording as an untested future hypothesis.
 
 ## case_268 · PASS
 
@@ -1522,13 +1522,13 @@ Hard checks passed.
 
 Provides a concrete still-image brief and copy grounded in the Renault and Ford ads. It frames the loading scene as a hypothesis, not a proven attendance driver, and keeps current-ad spend separate.
 
-## case_276 · FAIL
+## case_276 · PASS
 
 Evidence cutoff 2026-08-21. Route sol. Checked 19 sources.
 Hard checks passed.
 
 
-Correctly funds ad_46 and specifies what to keep visible, but merely restates the audience question. It does not describe how the sizing guide would show its audience more explicitly or how that variant would preserve the required build-and-infrastructure-guide message.
+The funded ad meets the build-and-infrastructure messaging requirement, and the crop guidance matches the supplied image observations. The audience-specific opener is clearly an untested suggestion for the separate sizing ad, not an approved change to the funded ad.
 
 ## case_277 · PASS
 
@@ -1930,13 +1930,13 @@ Hard checks passed.
 
 Correctly rejects the incomplete landing-session extract as a first-open benchmark and directs the full budget to the lowest-cost eligible ad that meets the rejection limit.
 
-## case_337 · NEEDS_REVIEW
+## case_337 · PASS
 
 Evidence cutoff 2026-02-21. Route sol. Checked 20 sources.
 Hard checks passed.
 
 
-The evidence supports the opener as the only documented creative change and ad_149 as the rollout choice. However, saying the team can credit the opener implies causation; the completed test does not document random assignment or equivalent protection against delivery differences.
+The rationale distinguishes the variant’s observed improvement from an unproven causal claim about the opener, applies the intended-PDF delivery and deduplication rules, and confines rollout to the eligible US placement. The proposed randomized rerun is separate from rollout.
 
 ## case_339 · PASS
 
@@ -2192,7 +2192,7 @@ Evidence cutoff 2026-10-08. Route sol. Checked 30 sources.
 Hard checks passed.
 
 
-The playback timestamps identify the opening windows but do not verify the required open-laptop shot, so holding the budget is supported. The explanation reports both final arms, attributes the result to the video-and-CTA package rather than either change alone, and makes the caption-only follow-up conditional on clearance.
+The served opening frames show that only ad_207 meets the open-laptop requirement in the eligible placement. The explanation uses both final arm results, identifies the footage and CTA changes, and proposes a caption-only test subject to clearance.
 
 ## case_380 · PASS
 
@@ -2402,13 +2402,13 @@ Hard checks passed.
 
 The full $145 goes to ad_114, the only eligible option that meets the failure-rate cap. The explanation correctly excludes both ad_113 placements and states the required verification and deduplication rules.
 
-## case_409 · FAIL
+## case_409 · PASS
 
 Evidence cutoff 2026-01-29. Route sol. Checked 24 sources.
 Hard checks passed.
 
 
-The January 28 handoff requires the served image to show both a tilted dresser and open drawers. The ad_213 family-and-drill still establishes neither, and ad_212 shows open drawers but no established tilt. The pilot favors ad_213 as a complete variant, but that does not clear it for rollout or make it a cleared base for the caption test.
+The no-launch decision matches the January 28 handoff: ad_213 lacks the required visual cues, and ad_212’s preview shows both cues but does not verify the served rendition. The rationale reports both arms using final deduplicated outcomes, attributes the observed advantage to the complete variant rather than a single cue, and proposes a caption-only test contingent on verification and clearance.
 
 ## case_411 · PASS
 
@@ -2442,13 +2442,13 @@ Hard checks passed.
 
 Funds both approved placements at their binding caps, excludes the California variant that breaches the return limit, and proposes a copy-order test with a settled-outcome switch rule. It correctly holds the $41 balance because the test needs $60 and does not promise readiness by September 26.
 
-## case_415 · FAIL
+## case_415 · PASS
 
 Evidence cutoff 2026-12-19. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The London rollout is supported, and the supplied captions show exactly what changed: the treatment adds one opening line while retaining the original copy. The rationale nevertheless calls the creative reference unsupported and asks for review, contradicting its own approval.
+
+The recommendation matches the London-only rollout. It identifies the tested caption addition, counts paid orders only once fulfilled, and supports the decision with lower observed cost per order and cancellations below the limit.
 
 ## case_416 · PASS
 
@@ -2754,13 +2754,13 @@ Hard checks passed.
 
 The response reconciles receipts and rejected codes across deliveries, uses the assignment audit to explain the opening-line comparison, and does not assume the result transfers to the new crop. Both the booking and the proposed retest use the cleared top-76% artwork.
 
-## case_458 · NEEDS_REVIEW
+## case_458 · PASS
 
 Evidence cutoff 2026-12-19. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The Northeast rollout is supported by the retained-order results, and the ad copy confirms the added opening line. But the rationale approves the edit and then says it needs review and was rejected for an unsupported creative reference, without identifying that reference.
+
+The Northeast rollout matches the tested caption addition, which prompts a delivery check without promising arrival. The explanation uses retained eligible orders to calculate net contribution and verifies that late delivery stayed within the limit.
 
 ## case_459 · PASS
 
@@ -2810,13 +2810,13 @@ Hard checks passed.
 
 The rationale compares efficiency by ad and delivery segment, rather than by raw unit totals. Ad_11 leads in the only eligible segment, Twin Cities desktop/web, meets the late-fulfillment limit, and can use the full $125.
 
-## case_465 · FAIL
+## case_465 · PASS
 
 Evidence cutoff 2026-11-04. Route sol. Checked 21 sources.
 Hard checks passed.
 
 
-The $57/$88 rollout is supported and correctly excludes the pending test. But the proposed treatment both adds an upfront model check and removes the condition cue, so a lower invalid-estimate rate would not isolate the effect of making the model check explicit.
+The split respects both signed caps and leaves $10 unspent. The pending test does not affect current spend, and the proposed comparison isolates the upfront model check while preserving the condition cue and measuring eligible completions and invalid estimates.
 
 ## case_466 · PASS
 
@@ -3130,13 +3130,13 @@ Hard checks passed.
 
 Allocates the full $150 within the current shared and individual caps, states the receipt-verification rule, and proposes an approval-gated comparison that isolates copy order and measures location errors separately from invalid codes.
 
-## case_516 · FAIL
+## case_516 · PASS
 
 Evidence cutoff 2026-12-18. Route sol. Checked 19 sources.
 Hard checks passed.
 
-Placement approval unresolved
-The hold is unsupported: ad_11 meets the AirPods Max 2 creative requirement and the late-fulfillment guardrail, so the eligible Twin Cities placement can use the $125. The response omits which product imagery and label to preserve and how to count net fulfilled units. Pickup-first copy is an unproven test, not a reason to hold the existing ad.
+
+The funded ad meets the AirPods Max 2 requirement, and the specified elements to keep visible match the asset. The rationale correctly declines to lead with pickup because the available comparison does not isolate that change.
 
 ## case_517 · PASS
 
@@ -3210,13 +3210,13 @@ Hard checks passed.
 
 Delivery records tie the 154 Colorado orders to ad_97, not ad_98 as the deck claims. The $65 Colorado and $35 Texas allocations use the full approved capacity, both placements meet the uninstall limit, and the rationale explains the $30 left unspent.
 
-## case_528 · NEEDS_REVIEW
+## case_528 · PASS
 
 Evidence cutoff 2026-10-17. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The test and ad copy support the opening-line edit and the $130 Colorado-only rollout, but the rationale ends by rejecting an unspecified creative reference, contradicting its approval. Clarify what, if anything, was rejected before sign-off.
+
+The Colorado-only rollout applies the tested opening line and excludes ineligible Texas. The explanation distinguishes fulfilled first orders after attributed new installs from installs alone and reports the observed cost improvement and compliant uninstall rate.
 
 ## case_529 · PASS
 
@@ -3242,13 +3242,13 @@ Hard checks passed.
 
 The rationale applies the signed per-unit contributions to qualifying net fulfilled units and correctly gives ad_11 the full $125: it projects higher contribution, and both ads meet the fulfillment limit.
 
-## case_533 · FAIL
+## case_533 · PASS
 
 Evidence cutoff 2026-03-24. Route sol. Checked 21 sources.
 Hard checks passed.
 
 
-The allocation and proposed timing-only comparison are sound, and the pending test does not affect today's spend. However, the rationale claims ad_45 lacks rollout approval without evidence. Its 15% return rate is sufficient to exclude it.
+The split respects both signed ad caps and excludes the ad that breaches the return-rate limit. The pending test does not affect rollout, and the proposed comparison isolates the timing of the visible Quick Share steps without claiming they show a complete transfer.
 
 ## case_534 · PASS
 
@@ -3362,21 +3362,21 @@ Hard checks passed.
 
 The rationale explains why more starter projects did not translate into more verified first publications. It funds the lower-cost eligible creative, excludes Singapore on eligibility grounds, and labels the projected outcomes as estimates based on historical rates.
 
-## case_550 · NEEDS_REVIEW
+## case_550 · PASS
 
 Evidence cutoff 2026-12-19. Route sol. Checked 20 sources.
 Hard checks passed.
 
-Rejected unsupported creative reference
-The supplied copy confirms that ad_145 adds the pickup-availability opener. It recorded 154 versus 91 qualifying units at equal spend and met the late-fulfillment cap, supporting the $125 Twin Cities rollout. The appended objection is not supported by the trace.
 
-## case_551 · NEEDS_REVIEW
+The recommendation matches the eligible Twin Cities rollout. It correctly counts net fulfilled units rather than orders placed, and the matched A/B report supports applying the isolated caption opener: the edit recorded more qualifying units at equal spend and met the late-fulfillment limit.
+
+## case_551 · PASS
 
 Evidence cutoff 2026-10-10. Route sol. Checked 18 sources.
 Hard checks passed.
 
-Missing requested experiment
-Ad_136 is the only eligible creative that meets the 12% failure cap. The rationale correctly defines a qualifying review and supports the full $125 allocation. The question did not request a new experiment.
+
+The rationale funds the only eligible creative that meets the failure-rate cap and correctly counts one review per eligible developer only after the change passes and the review is submitted.
 
 ## case_552 · PASS
 
@@ -3674,13 +3674,13 @@ Hard checks passed.
 
 Withholding spend is justified because the Nashik copy is paired with artwork showing a Sambhajinagar address. The response specifies what must remain visible, preserves receipt-based counting, and treats putting the parlour name first as an unproven hypothesis.
 
-## case_596 · FAIL
+## case_596 · PASS
 
 Evidence cutoff 2026-03-27. Route sol. Checked 25 sources.
 Hard checks passed.
 
 
-The California booking and rejection of the pooled challenger gain are justified, but the response only says to retest the opener. It does not specify an eligible-cohort-only rerun or how to enforce household eligibility and count the first paid, fulfilled order retained after returns, once per household.
+The booking follows performance within the eligible California cohort and does not attribute the pooled challenger gain to the opener. The rerun isolates the opener, audits household assignment and delivery, and counts only settled, deduplicated eligible orders.
 
 ## case_597 · PASS
 
@@ -3834,13 +3834,13 @@ Hard checks passed.
 
 The explanation prioritizes California on settled retained-order cost, respects the nontransferable local approval, and correctly identifies New York as a capped backup. It counts only paid, fulfilled orders kept through the return window.
 
-## case_618 · FAIL
+## case_618 · PASS
 
 Evidence cutoff 2026-03-24. Route sol. Checked 21 sources.
 Hard checks passed.
 
 
-The rollout and decision to exclude the pending test from current spend are sound. But the proposed challenger rewrites the opening with an unverified, generic Smart Switch instruction rather than moving a verified chat-transfer workflow earlier. It would test different opening copy, not whether showing the exact workflow earlier changes retained orders.
+The $95 California and $65 Texas split follows confirmed retained-order costs, signed caps, and the return-rate guardrail. The pending test does not drive today's spend. The proposed comparison moves the same complete workflow earlier or later without claiming the supplied footage shows a completed transfer, and measures retained orders after the return window.
 
 ## case_619 · PASS
 
@@ -3930,13 +3930,13 @@ Hard checks passed.
 
 The $80/$50 split favors the lower-cost eligible ad within its cap, and the pending test does not affect rollout. The proposed test isolates cue timing and uses fulfilled-order conversion among attributed installs as a proxy for install intent.
 
-## case_632 · FAIL
+## case_632 · PASS
 
 Evidence cutoff 2026-04-25. Route sol. Checked 20 sources.
 Hard checks passed.
 
 
-The London-only rollout is supported, and the opening line is the only documented creative change. But the trace does not establish random assignment or equivalent audience delivery, so it supports saying the edited ad performed better in London, not crediting the line itself for the lift.
+The answer identifies the added opening line and reports the observed improvement without claiming causation. It correctly recommends repeating ad_168 in eligible Greater London, not in the ineligible West Midlands scope.
 
 ## case_634 · PASS
 
@@ -3954,13 +3954,13 @@ Hard checks passed.
 
 Verification closed before the decision date. ad_139 clears both thresholds, has the lowest cost per verified workflow, and can take the full $130 within the scope cap.
 
-## case_638 · FAIL
+## case_638 · PASS
 
 Evidence cutoff 2026-05-22. Route sol. Checked 24 sources.
 Hard checks passed.
 
 
-The rationale correctly blocks the full image and identifies copy language as the historical test variable, but the rollout allocates all $150 without recording the crop-verification condition. The supplied visual evidence does not establish that the top-76% crop removes the Sambhajinagar address.
+The answer identifies the conflicting Sambhajinagar address and verifies that the top-76% crop removes it. It keeps spend on hold pending verified sign-off and correctly explains that the historical comparison varied copy language, not the crop or address.
 
 ## case_639 · PASS
 

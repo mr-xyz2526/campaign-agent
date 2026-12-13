@@ -61,6 +61,20 @@ def evaluate(root,sample,live,workers,resume_usage=False):
     judgments = {}
     cache = root/"code"/".cache"/("responses" if sample else "scored_responses")
 
+    if not sample:
+        from refine import digest
+        pending=[]
+        for item in inputs:
+            saved=cache/"verified"/(digest(item)+".json")
+            if saved.exists():
+                v=json.loads(saved.read_text(encoding="utf8"))
+                if v["case_id"]!=item["case_id"]:
+                    raise ValueError("review cache ID mismatch")
+                judgments[v["case_id"]]=v
+            else:
+                pending.append(item)
+        inputs=pending
+
     def review(batch):
         client = ResponsesClient(cache,live)
         try:

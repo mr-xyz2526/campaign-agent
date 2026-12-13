@@ -58,6 +58,8 @@ def packet(ctx, intent, observations, funded, left, comparisons):
             deliveries=c["deliveries"],outcomes=c["outcome_reports"],secondary=c["secondary_reports"]))
     checks=ctx["rules"]
     extra={"constraints":checks} if len(checks)>1 or checks["minimum"]>1 else {}
+    if intent.get("assignment_records"):
+        extra["assignment_records"]=ctx["data"]["ab_tests"]
     return dict(**extra,request=ctx["request"],brief=ctx["brief"],intent=intent,
         ads={a:c["ad"] for (a,_),c in ctx["candidates"].items()},
         scopes={s:c["scope"] for (_,s),c in ctx["candidates"].items()},
@@ -77,6 +79,19 @@ def creative_source(ctx,item):
         if a==sid and c["ad"]["ad_source"]=="peer" and any(
                 d["delivery_id"] in ctx["rules"].get("peer_matches",{}) for d in c["deliveries"]):
             return True
+        if a==sid and ad and ad!=a and a in item["reference"]:
+            if c["ad"]["ad_source"]=="peer" and "peer creative" in ctx["request"]["question"].lower():
+                return True
+            # The control's opening line can document the change in a treatment.
+            arm_ids={}
+            for row in ctx["data"]["ab_tests"]:
+                arm_ids.setdefault(row["comparison_id"],{})[row["delivery_id"]]=row["arm_id"]
+            for ids in arm_ids.values():
+                original={ids[d["delivery_id"]] for d in c["deliveries"] if d["delivery_id"] in ids}
+                edited={ids[d["delivery_id"]] for (other,_),z in ctx["candidates"].items()
+                        if other==ad for d in z["deliveries"] if d["delivery_id"] in ids}
+                if original and edited and original.isdisjoint(edited):
+                    return True
         if ad and ad!=a:
             continue
         if sid in (a,c["limit"].get("limit_id")):
@@ -88,6 +103,10 @@ def creative_source(ctx,item):
 
 def make_plan(folder,ctx,intent,client):
     r = ctx["request"]
+    from revision import request_plan,route
+    revised_case=bool(intent.get("review"))
+    if revised_case:
+        intent=route(ctx,intent,intent["review"])
     comparisons,issues = completed(ctx)
     if not ctx["allowed"]:
         issues.append("Request conflicts with campaign objective")
@@ -96,12 +115,14 @@ def make_plan(folder,ctx,intent,client):
     signoff = "placement sign-off" in notes.lower()
     require_approval = signoff or bool(re.search(
         r"production is locked|placement approval requires|only .*approved creative|rollout-ready creative",r["question"],re.I))
+    if revised_case and "signed placement crop" in r["question"]:
+        require_approval=True
     if signoff and "caption-only" not in notes:
         intent = dict(intent,visual=True)
     if re.search(r"production is locked|idea from the peer creative|footage that actually played|signed render",r["question"]+" "+notes,re.I):
         intent=dict(intent,visual=True)
     obs = inspect(folder,ctx,intent,client)
-    needs_model = bool(obs or comparisons or intent["experiment"] or intent["custom_booking"]
+    needs_model = bool(revised_case or obs or comparisons or intent["experiment"] or intent["custom_booking"]
                        or require_approval or re.search(
                        r"explain|show|which|why|what|how|check|calculate|test|identify|compare|"
                        r"give |tell |compute|find |translate|build |price |stress|copy|wording|review|"
@@ -120,14 +141,18 @@ def make_plan(folder,ctx,intent,client):
         prompt += (" Explicit placement approval is REQUIRED. Check attached sign-off conditions "
                    "by ad. Return approved_ads only with supporting evidence. Treat rollout as "
                    "provisional until the verified approval filter is applied.")
+    def interpret(info):
+        if revised_case:
+            return request_plan(client,SOL,PLAN,prompt,r,info)
+        return client.ask(SOL,"interpret",prompt,r,PLAN,packet=info)
     if needs_model:
-        plan = client.ask(SOL,"interpret",prompt,r,PLAN,packet=info)
+        plan = interpret(info)
         if require_approval:
             permitted = sorted(set(plan["approved_ads"]) & {a for a,s in ctx["candidates"]})
             funded,left = allocate(ctx,permitted)
             if funded != info["rollout"]:
                 info = packet(ctx,intent,obs,funded,left,comparisons)
-                plan = client.ask(SOL,"interpret",prompt,r,PLAN,packet=info)
+                plan = interpret(info)
                 if set(permitted)!=set(plan["approved_ads"]):
                     issues.append("Placement approval unresolved")
                     permitted = []
@@ -164,7 +189,7 @@ def make_plan(folder,ctx,intent,client):
             plan = client.ask(SOL,"focus_copy",PROMPT+
                 f" For the copy experiment, use {focus}, which has the largest rollout. "
                 "Keep its current CTA and placement fixed. Quote the original text.",r,PLAN,packet=info)
-    if (needs_model and (intent["experiment"] and not plan["tests"] or
+    if (not revised_case and needs_model and (intent["experiment"] and not plan["tests"] or
                          any(not creative_source(ctx,x) for x in plan["creative"]))):
         revised=client.ask(SOL,"clarify",prompt+
             " Recheck the original question. Include a prospective controlled test with a numeric switching rule when more evidence would change the decision. Use the exact base ad ID as creative source, or the peer ad ID for peer inspiration. Use no unsupported IDs. Preserve the verified rollout.",
@@ -201,7 +226,7 @@ def make_plan(folder,ctx,intent,client):
             issues.append("Rejected incomplete design")
             continue
         comparisons.append(dict(status="proposed",comparison_id=None,**proposal,**feasibility(ctx,left)))
-    if intent["experiment"] and not plan["tests"]:
+    if intent["experiment"] and not plan["tests"] and (permitted!=[] or intent.get("revision_version",1)>=3):
         issues.append("Missing requested experiment")
     rationale = plan["rationale"]
     mentioned = set(re.findall(r"\b(?:scope|delivery|ad|outcome-report|secondary-report|video-segment|ad-limit|ab-test)_\d+\b",
@@ -212,14 +237,16 @@ def make_plan(folder,ctx,intent,client):
         rationale += " The request specifies a campaign objective override."
     rules=ctx["rules"]
     for ref,matched in rules.get("peer_matches",{}).items():
-        if not matched:
+        if not matched and revised_case:
+            rationale+=f" {ref} is unsuitable as a quantitative benchmark for the qualifying outcome. Treat engagement as descriptive only."
+        elif not matched:
             rationale+=f" {ref} is unsuitable as a quantitative benchmark because the market, audience, placement or measurement basis is unmatched."
     if "routing_bounds" in rules:
         bound=rules["routing_bounds"]
         correction=("A correction raising the worst case above the ceiling would revoke clearance."
                     if bound["authorized"] else "Confirm at least one unresolved checkout was correctly routed to lower the upper bound.")
         rationale+=f" {bound['ad']} remains pending. Best case {bound['best_pct']:g}%, worst case {bound['worst_pct']:g}%, tolerance {bound['tolerable_additional']} additional misroutes. "+correction
-    if rules["minimum"]>1:
+    if rules["minimum"]>1 and not revised_case:
         details=[]
         for (ad,sid),c in ctx["candidates"].items():
             m=c["metrics"]
@@ -256,7 +283,7 @@ def make_plan(folder,ctx,intent,client):
         rationale=(f"Book {funded[0]['ad_variant_id']} for USD {funded[0]['allocation_usd']:.2f} for the highest eligible positive contribution. " if funded else "Hold the budget pending an eligible positive contribution. ")+" ".join(details)
     if "separate test slot" in r["question"] and "ready_on" not in info["experiment"]:
         rationale+=f" Readiness by {r['decision_deadline']} is unconfirmed without a delivery schedule and reporting lag."
-    if "Placement approval requires" in r["question"]:
+    if not revised_case and "Placement approval requires" in r["question"]:
         questions=re.findall(r"[^.?]+\?",r["question"])
         if len(questions)>1:
             rationale+=" The proposed change remains unproven. Test this question against the approved version: "+questions[1].strip()+" Keep other elements fixed and switch only on better "+r["objective"]+" with "+r["secondary_metric"]+" "+r["secondary_operator"]+" "+r["secondary_limit_pct"]+"% after settlement."

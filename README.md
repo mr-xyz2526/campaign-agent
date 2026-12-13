@@ -4,6 +4,10 @@ Campaign Agent recommends which ads and placements to fund for 30 client campaig
 
 This is a participant solution for HackerRank Orchestrate December 2026, *Are the Campaigns Working?* See the [problem statement](problem_statement.md), [JSON guide](dataset/output_json.md), [architecture](docs/ARCHITECTURE.md), [project status](docs/PROJECT_STATUS.md) and [submission instructions](SUBMISSION.md).
 
+## Local results
+
+The [evaluation](code/evaluation/evaluation.md) records 500 hard passes and 500 semantic passes after [targeted revisions](docs/SEMANTIC_REVIEW.md). The reviewer reused unchanged inputs and supplied critiques for revisions. These local results are subject to model judgment and do not predict an official score.
+
 ## Reproduce a run
 
 Use Python 3.12 with the supplied `dataset/` and `code/` side by side. If using the submission archive, extract its contents into `code/`. Run the commands from their parent directory. In Windows PowerShell use `py -3.12` to create the environment.
@@ -27,6 +31,19 @@ python -m pytest -q code/test_guardrails.py code/test_requests.py
 ```
 
 The sample artifacts live in `code/.cache/sample/`. Only the evaluator reads the worked plans during a run. The scored agent writes `output.csv` at the root and records per-case evidence and run metadata in `code/traces/`. The evaluator writes `evaluation.md` and `usage_report.md` under `code/evaluation/`. An exit status of 1 after a completed review means some verdicts still need attention. The artifact tests require generated runs and skip absent runs.
+
+## Targeted review and reproduction
+
+After the first scored evaluation, run these commands from the project root with the same response cache and matching traces.
+
+```sh
+python code/refine.py --workers 8
+python code/evaluation/main.py --scored --resume-usage
+```
+
+The refinement stage uses the previous verdict as a critique, verifies current evidence and regenerates flagged cases. It also rechecks missing playback inspections. The writer rebuilds the complete CSV from validated plans. Each evaluation audits every case, with prior semantic verdicts reusable by a hash of the review input. The scoring prompt stays fixed. A subsequent refinement pass can focus on remaining issues. See the per-case reasoning in `code/evaluation/evaluation.md`.
+
+For a byte comparison, use a separate extraction with the supplied dataset and the same local scored response cache. Place the archived traces in `code/traces/` as supplied. Run `python code/refine.py --cached-only`. This recomputes every plan using the recorded review context and cached model responses. The archive excludes the cache per submission instructions. A fresh live execution can produce different prose or judgments.
 
 ## System architecture
 

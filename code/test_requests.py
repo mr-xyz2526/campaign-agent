@@ -173,3 +173,68 @@ def test_locked_asset():
         pytest.skip("generate scored run first")
     t=next(x for x in map(json.loads,(folder/"agent_trace.jsonl").read_text(encoding="utf8").splitlines()) if x["case_id"]=="case_639")
     assert t["visual"] and t["permitted"]==[] and not t["output"]["allocations_json"]
+
+@pytest.mark.parametrize("number,triggered",[(83,False),(119,True),(210,False),(232,False),(260,False),(263,False),(551,False)])
+def test_experiment_trigger(number,triggered):
+    from revision import route
+    assert route(case(number),{"experiment":True},"check")["experiment"] is triggered
+
+
+@pytest.mark.parametrize("number",[246,379,409,618,638])
+def test_required_visual_verification(number):
+    from revision import route
+    assert route(case(number),{},"check")["require_pixels"]
+
+
+def test_signed_return_reconciliation():
+    from policy import completed
+    ctx=case(161)
+    results,issues=completed(ctx)
+    assert not issues
+    arm=next(a for z in results for a in z["results"] if "delivery_649" in a["delivery_ids"])
+    assert arm["qualifying_outcomes"]==113
+    assert arm["secondary"]["meets_limit"] is False
+
+
+def test_review_cache_binding():
+    from refine import digest
+    assert digest(dict(case_id="a",rationale="one"))!=digest(dict(case_id="a",rationale="two"))
+
+
+@pytest.mark.parametrize("number",[52,107,596])
+def test_clean_rerun(number):
+    from revision import route
+    assert route(case(number),{"experiment":False},"check")["experiment"]
+
+def test_control_citation_must_be_in_same_comparison():
+    from planner import creative_source
+    ctx=case(196)
+    item=dict(ad_variant_id="ad_170",source_id="ad_81",reference="ad_81 opening line")
+    assert creative_source(ctx,item)
+    assert not creative_source(ctx,dict(item,source_id="ad_82",reference="ad_82"))
+    assert not creative_source(ctx,dict(item,reference="unrelated wording"))
+
+
+def test_assignment_provenance():
+    from revision import route
+    from planner import packet
+    from policy import completed
+    ctx=case(107)
+    intent=route(ctx,dict(revision_version=2),"check assignment")
+    a,b=allocate(ctx)
+    data=packet(ctx,intent,{},a,b,completed(ctx)[0])
+    assert data["assignment_records"]==ctx["data"]["ab_tests"]
+    assert all(x["reported_on"]<=ctx["request"]["as_of"] for x in data["assignment_records"])
+
+
+def test_approval_hold_can_include_future_comparison():
+    folder=ROOT/"code/traces"
+    if not (folder/"run.json").exists():
+        pytest.skip("generate scored run first")
+    trace=next(t for t in map(json.loads,(folder/"agent_trace.jsonl").read_text(encoding="utf8").splitlines())
+               if t["case_id"]=="case_409")
+    row=trace["output"]
+    assert trace["visual"]
+    assert row["allocations_json"]==[] and row["unallocated_budget_usd"]==120
+    proposed=[x for x in row["comparisons_json"] if x["status"]=="proposed"]
+    assert len(proposed)==1 and len(set(proposed[0]["arms"]))==2

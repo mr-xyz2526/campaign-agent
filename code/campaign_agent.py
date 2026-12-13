@@ -76,6 +76,10 @@ def run(root, sample=True, workers=4, live=True):
 
     with ThreadPoolExecutor(workers) as pool:
         results = list(pool.map(process,requests))
+    write_results(output,traces,results,router.calls,workers,time.monotonic()-start,sample)
+
+
+def write_results(output,traces,results,calls,workers,elapsed,sample):
     with output.with_suffix(".tmp").open("w",encoding="utf8",newline="") as f:
         writer = csv.DictWriter(f,fieldnames=COLUMNS,lineterminator="\n")
         writer.writeheader()
@@ -85,8 +89,8 @@ def run(root, sample=True, workers=4, live=True):
             writer.writerow(record)
     path = traces/"agent_trace.jsonl"
     path.with_suffix(".tmp").write_text("".join(compact(t)+"\n" for _,t in results),encoding="utf8",newline="\n")
-    (traces/"run.json").write_text(compact(dict(classification=router.calls,workers=workers,
-        elapsed=time.monotonic()-start,sample=sample)),encoding="utf8")
+    (traces/"run.json").write_text(compact(dict(classification=calls,workers=workers,
+        elapsed=elapsed,sample=sample)),encoding="utf8")
     path.with_suffix(".tmp").replace(path)
     output.with_suffix(".tmp").replace(output)
     print(f"Wrote {len(results)} plans to {output}")

@@ -103,6 +103,8 @@ def review_input(t,ref):
                    scopes=evidence["scopes"],experiment=evidence["experiment"],
                    evidence_details=[{k:c[k] for k in ("ad_id","scope_id","facts","metrics","limit","outcomes","secondary","deliveries")}
                                      for c in evidence["candidates"]])
+    if "assignment_records" in evidence:
+        extra["assignment_records"]=evidence["assignment_records"]
     return dict(**extra,case_id=t["case_id"],request=evidence["request"],rollout=evidence["rollout"],
                 unallocated=evidence["unallocated"],visual=evidence["visual"],rationale=output["rationale"],
                 creative=output["creative_recommendations_json"],tests=output["comparisons_json"],
