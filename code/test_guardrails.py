@@ -3,7 +3,7 @@ import sqlite3
 
 import pytest
 from jsonschema import ValidationError
-from campaign_agent import ROOT,read
+from campaign_agent import ROOT,read,check_template
 from contract import check,metrics
 from evidence import lookup, context, cents, measure, latest
 from llm_client import ResponsesClient, SOL, LUNA, TERRA, obj, STRING
@@ -13,6 +13,16 @@ from vision import visual_needed
 
 DATA = ROOT/"dataset"
 SAMPLES = read(DATA/"sample_marketing_requests.csv")
+
+
+def test_hackerrank_template(tmp_path):
+    check_template(DATA/"output.csv")
+    check_template(DATA/"sample_output.csv")
+    invalid = tmp_path/"output.csv"
+    invalid.write_text((DATA/"output.csv").read_text().replace(
+        "case_id,allocations_json", "allocations_json,case_id"), encoding="utf8")
+    with pytest.raises(ValueError, match="CSV columns"):
+        check_template(invalid)
 
 
 @pytest.fixture

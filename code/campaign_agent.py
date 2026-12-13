@@ -18,6 +18,12 @@ def read(path):
         return list(csv.DictReader(f))
 
 
+def check_template(template):
+    with template.open(encoding="utf-8-sig", newline="") as handle:
+        if next(csv.reader(handle), None) != COLUMNS:
+            raise ValueError("CSV columns differ from HackerRank's dataset/output.csv")
+
+
 def locations(root, sample):
     if sample:
         out = root/"code"/".cache"/"sample"
@@ -38,11 +44,15 @@ def solve(folder, r, tag, client):
 
 
 def run(root, sample=True, workers=4, live=True):
+    check_template(root/"dataset"/"output.csv")
     start = time.monotonic()
     source, output, traces, reports = locations(root,sample)
     for folder in (traces,reports):
         folder.mkdir(parents=True,exist_ok=True)
     requests = read(source)
+    ids = [r["case_id"] for r in requests]
+    if not ids or not all(ids) or len(ids) != len(set(ids)):
+        raise ValueError("Missing or duplicate request IDs")
     cache = root/"code"/".cache"/("responses" if sample else "scored_responses")
     router = ResponsesClient(cache,live)
     tags = {}
